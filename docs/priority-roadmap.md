@@ -51,7 +51,7 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `.github/workflows/release.yml`, `.github/workflows/nightly.yml`, `ci.yml`, `tools/installer/build-linux.sh`.
 - Done: tagged releases auto-publish; nightly pushes and the daily schedule produce Actions artifacts only (no release/store upload).
 
-### P2.3 Grabber property editor polish
+### P2.3 Grabber property editor polish — ✅ done
 - Scope: finish validation, keyboard flow, bulk edit, name/folder/password/extract/delete consistency.
 - Files: `crates/app/src/grabber.rs`, property dock/editor.
 - Done: no rough edges; bulk edit safe.

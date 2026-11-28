@@ -39,6 +39,9 @@
 #. RSS feeds window, Download rules: how many articles the feeds hold now that the rule matches (it adds only new ones)
 #. {n} = a number (keep the braces as they are)
 @plural	Matches {n} article now (it adds new ones only):|Matches {n} articles now (it adds new ones only):	Matches {n} article now (it adds new ones only):|Matches {n} articles now (it adds new ones only):
+#. count in the Link grabber window
+#. {n} = a number (keep the braces as they are)
+@plural	Settings applied to {n} package.|Settings applied to {n} packages.	Settings applied to {n} package.|Settings applied to {n} packages.
 #. count in a dialog box
 #. Cancel in Download File Info with downloads waiting behind it
 #. {n} = a number (keep the braces as they are)
@@ -382,6 +385,8 @@
 	All Downloads	All Downloads
 #. message or event log entry in the main window; text in standard windows
 	All files	All files
+#. text in the Link grabber window
+	All packages already use these settings.	All packages already use these settings.
 #. text in helpers.rs
 	All set: on a page with a video, use Tasks → Download video from a page.	All set: on a page with a video, use Tasks → Download video from a page.
 #. text in the Download video window
@@ -457,6 +462,8 @@
 #. text in the Options window
 #. Options → Network adapter: the first choice: no adapter is chosen, the system picks one for each connection
 	Any (the system chooses)	Any (the system chooses)
+#. text in the Link grabber window; button in the Link grabber window
+	Apply to all	Apply to all
 #. text in the Scheduler window
 	April	April
 #. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in the Link grabber window
@@ -865,6 +872,8 @@
 #. button in the Options window
 #. button: copy the sign-in code
 	Copy code	Copy code
+#. text in the Link grabber window
+	Copy folder, password and archive options to every package; names stay unchanged.	Copy folder, password and archive options to every package; names stay unchanged.
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 	Copy report	Copy report
@@ -950,7 +959,6 @@
 #. verb: delete the item
 	Delete	Delete
 #. checkbox in the Link grabber window
-#. Link grabber check box: after extracting, the archives go to the Recycle Bin
 	Delete archives after extracting	Delete archives after extracting
 #. window title in a dialog box
 	Delete category	Delete category

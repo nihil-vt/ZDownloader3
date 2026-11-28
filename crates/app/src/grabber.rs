@@ -209,6 +209,21 @@ pub struct Package {
     open: bool,
 }
 
+impl Package {
+    /// A problem that must be fixed before this package can be added to the download list.
+    fn problem(&self) -> Option<&'static str> {
+        if self.name.trim().is_empty() {
+            Some("Package name cannot be empty.")
+        } else if self.name.chars().any(char::is_control) {
+            Some("Package name cannot contain control characters.")
+        } else if self.folder.contains('\0') {
+            Some("Folder path cannot contain NUL.")
+        } else {
+            None
+        }
+    }
+}
+
 pub struct Link {
     pub found: Imported,
     url: Url,
@@ -363,6 +378,8 @@ pub struct Grabber {
 
     /// One of that box's text boxes had the keys (last frame).
     editing: bool,
+    /// A short package-editor status line (bulk apply, validation).
+    package_note: Option<String>,
     /// The row last right-clicked: a package or a link, and where (window points). Taken on read.
     context: Option<(Row, Pos2)>,
     /// Each package's place in `packages`, by its origin's key: a long list's links found theirs
@@ -398,6 +415,7 @@ impl Grabber {
             delete_default,
             current: 0,
             editing: false,
+            package_note: None,
             context: None,
             origins: Default::default(),
             categories: crate::model::categories_changed(),
@@ -1129,7 +1147,7 @@ impl Grabber {
                 self.video_pick = i;
             }
         }
-        let any = ticked > 0;
+        let any = ticked > 0 && self.picked_problem().is_none();
         let kind = |default: bool| match (any, default) {
             (false, _) => ButtonKind::Disabled,
             (true, true) => ButtonKind::Default,
@@ -1149,9 +1167,20 @@ impl Grabber {
             ],
         );
         let (later, start, cancel) = (row[0].clicked(), row[1].clicked(), row[2].clicked());
-        if cancel || winui::escape_pressed(ui) {
+        let escape = winui::escape_pressed(ui);
+        let enter = winui::enter_pressed(ui);
+        if cancel || (escape && !self.editing) {
             Outcome::Closed
-        } else if any && (start || winui::enter_pressed(ui)) {
+        } else if escape && self.editing {
+            // Escape leaves the package editor first; a second Escape closes Link grabber.
+            let focused = ui.ctx().memory(|m| m.focused());
+            if let Some(id) = focused {
+                ui.memory_mut(|m| m.surrender_focus(id));
+            }
+            self.editing = false;
+            Outcome::Open
+        } else if any && (start || (!self.editing && enter)) {
+            // Enter in a text box commits the field; it must not start downloads.
             Outcome::Done(true)
         } else if any && later {
             Outcome::Done(false)
@@ -1501,16 +1530,60 @@ impl Grabber {
         }
     }
 
+    /// The first package with ticked, visible links that cannot be added yet.
+    fn picked_problem(&self) -> Option<&'static str> {
+        self.links
+            .iter()
+            .filter(|l| l.on && self.shows(l))
+            .find_map(|l| self.packages.get(l.pkg).and_then(Package::problem))
+    }
+
+    /// Copy the current package's folder, password and archive options to every package. Names
+    /// are deliberately untouched, so bulk editing cannot collapse distinct packages.
+    fn apply_package_to_all(&mut self) -> usize {
+        let Some(from) = self.packages.get(self.current) else {
+            return 0;
+        };
+        let (folder, password, extract, delete) = (
+            from.folder.clone(),
+            from.password.clone(),
+            from.extract,
+            from.delete,
+        );
+        let mut changed = 0;
+        for p in &mut self.packages {
+            if p.folder != folder
+                || p.password != password
+                || p.extract != extract
+                || p.delete != delete
+            {
+                changed += 1;
+            }
+            p.folder = folder.clone();
+            p.folder_set = true;
+            p.password = password.clone();
+            p.extract = extract;
+            p.extract_set = true;
+            p.delete = extract && delete;
+        }
+        changed
+    }
+
     /// The selected package's name, folder, password and what happens to its archives.
     fn package_box(&mut self, ui: &mut Ui, o: Pos2) {
         let p = ui.painter().clone();
         // A package has a row when some of its links show.
         let shown = self.shown();
         let has = |k: usize| shown.get(k).is_some_and(|s| s.links > 0);
+        let previous = self.current;
         if !has(self.current) {
             self.current = (0..self.packages.len()).find(|k| has(*k)).unwrap_or(0);
         }
+        if self.current != previous {
+            self.package_note = None;
+        }
         let enabled = has(self.current);
+        let problem = self.packages.get(self.current).and_then(Package::problem);
         // i18n: Link grabber: the box that edits the selected package
         let caption = crate::i18n::t("Package");
         let cw = winui::text_width(&p, caption);
@@ -1520,6 +1593,21 @@ impl Grabber {
             Some((o.x + 18.0, o.x + 22.0 + cw)),
         );
         text(&p, o.x + 20.0, o.y + 334.0, caption, LIGHT_TEXT());
+        let status = problem.map(crate::i18n::t).or(self.package_note.as_deref());
+        if let Some(status) = status {
+            let status = winui::ellipsize(&p, &winui::tahoma(), status, 320.0);
+            winui::text_right(
+                &p,
+                o.x + 621.0,
+                o.y + 334.0,
+                &status,
+                if problem.is_some() {
+                    winui::ERROR()
+                } else {
+                    winui::MUTED()
+                },
+            );
+        }
         let mut blank = (String::new(), String::new(), String::new(), false, false);
         let pk = self.packages.get_mut(self.current).filter(|_| enabled);
         let (name, folder, password, extract, delete) = match pk {
@@ -1633,6 +1721,10 @@ impl Grabber {
             *folder = dir.display().to_string();
             chose = true;
         }
+        let edited = named.changed() || typed.changed() || pw.changed() || chose;
+        if edited {
+            self.package_note = None;
+        }
         self.editing = named.has_focus() || typed.has_focus() || pw.has_focus();
         // Row 3: what becomes of its archives.
         let was = *extract;
@@ -1640,8 +1732,17 @@ impl Grabber {
         let extract_label = crate::i18n::mark("Extract when done");
         winui::checkbox_light(ui, o + vec2(21.0, 411.0), extract, extract_label, enabled);
         let extract_now = *extract;
+        if was != extract_now {
+            self.package_note = None;
+        }
+        // "Delete after extracting" has no meaning while extraction is off; keep the checkbox
+        // and the saved package state consistent.
+        if !extract_now {
+            *delete = false;
+        }
         let next = 21.0 + 18.0 + wide(crate::i18n::t(extract_label)) + 24.0;
         // i18n: Link grabber check box: after extracting, the archives go to the Recycle Bin
+        let delete_was = *delete;
         winui::checkbox_light(
             ui,
             o + vec2(next, 411.0),
@@ -1649,10 +1750,46 @@ impl Grabber {
             "Delete archives after extracting",
             enabled && extract_now,
         );
+        if delete_was != *delete {
+            self.package_note = None;
+        }
+        // Bulk settings edit: names stay distinct, so this cannot merge packages by accident.
+        let all_w = winui::button_width(&p, "Apply to all", 90.0);
+        let all = winui::button_light(
+            ui,
+            r(o, 621.0 - all_w, 407.0, all_w, 21.0),
+            "Apply to all",
+            if enabled && self.packages.len() > 1 {
+                ButtonKind::Normal
+            } else {
+                ButtonKind::Disabled
+            },
+            false,
+        )
+        .on_hover_text(crate::i18n::t(
+            "Copy folder, password and archive options to every package; names stay unchanged.",
+        ));
+        let bulk = all.clicked();
         if enabled {
             let pk = &mut self.packages[self.current];
             pk.folder_set |= typed.changed() || chose;
             pk.extract_set |= was != extract_now;
+        }
+        if bulk {
+            let changed = self.apply_package_to_all();
+            self.package_note = Some(if changed == 0 {
+                crate::i18n::t("All packages already use these settings.").to_owned()
+            } else {
+                let n = changed as u64;
+                crate::i18n::fmt(
+                    &crate::i18n::tn(
+                        n,
+                        "Settings applied to {n} package.",
+                        "Settings applied to {n} packages.",
+                    ),
+                    &[("n", &crate::i18n::integer(n))],
+                )
+            });
         }
     }
     /// What the bottom dock shows for the link grabber (JD2's linkgrabber overview, one line
@@ -1795,6 +1932,99 @@ mod tests {
 
     fn grabber() -> Grabber {
         Grabber::new(PathBuf::from("D:\\dl"), Vec::new(), true, false, false)
+    }
+
+    fn package(name: &str) -> Package {
+        Package {
+            name: name.into(),
+            folder: String::new(),
+            folder_set: false,
+            password: String::new(),
+            extract: false,
+            extract_set: false,
+            delete: false,
+            open: false,
+        }
+    }
+
+    #[test]
+    fn package_validation_names_empty_names_and_nul_paths() {
+        let mut p = package("Downloads");
+        assert_eq!(p.problem(), None);
+        p.name = "  ".into();
+        assert_eq!(p.problem(), Some("Package name cannot be empty."));
+        p.name = "bad\nname".into();
+        assert_eq!(
+            p.problem(),
+            Some("Package name cannot contain control characters.")
+        );
+        p.name = "Downloads".into();
+        p.folder = "/tmp/bad\0path".into();
+        assert_eq!(p.problem(), Some("Folder path cannot contain NUL."));
+    }
+
+    #[test]
+    fn apply_package_settings_to_all_keeps_names_and_marks_overrides() {
+        let mut g = grabber();
+        g.packages = vec![package("One"), package("Two")];
+        g.current = 0;
+        g.packages[0].folder = "/tmp/shared".into();
+        g.packages[0].password = "secret".into();
+        g.packages[0].extract = true;
+        g.packages[0].delete = true;
+        assert_eq!(g.apply_package_to_all(), 1);
+        assert_eq!(g.packages[0].name, "One");
+        assert_eq!(g.packages[1].name, "Two");
+        for p in &g.packages {
+            assert_eq!(p.folder, "/tmp/shared");
+            assert_eq!(p.password, "secret");
+            assert!(p.extract && p.delete);
+            assert!(p.folder_set && p.extract_set);
+        }
+        assert_eq!(g.apply_package_to_all(), 0);
+    }
+
+    #[test]
+    fn only_ticked_links_make_an_invalid_package_block_start() {
+        let mut g = grabber();
+        g.add(
+            vec![link("https://h.org/file.zip", None)],
+            String::new(),
+            |_| false,
+        );
+        g.packages[0].name.clear();
+        assert_eq!(g.picked_problem(), Some("Package name cannot be empty."));
+        g.links[0].on = false;
+        assert_eq!(g.picked_problem(), None);
+    }
+
+    #[test]
+    fn package_editor_renders_validation_and_bulk_controls() {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        crate::winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        let mut g = grabber();
+        g.add(
+            vec![
+                link("https://h.org/one.zip", None),
+                link("https://h.org/two.mp4", None),
+            ],
+            String::new(),
+            |_| false,
+        );
+        g.packages[0].name.clear();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(900.0, 600.0),
+            )),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            assert!(matches!(g.body(ui, egui::Pos2::ZERO), Outcome::Open));
+        });
+        out.textures_delta.clear();
     }
 
     #[test]

@@ -16,6 +16,7 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 - **Search narrows the list**: persistent search box filters the downloads list in place; dropdown picks the column (All / File / Status / Source).
 - **Toolbar halved**: 8 px left padding, band right edge flush, buttons start at `band.left()`; `label_cap` uses band width. Icons + label centred as one unit in each button (band 36 → 48 px); hover highlight and focus ring cover the whole button; pressing shifts the assets one pixel down-right with the click. One **Scheduler** split button with chevron (`Scheduler…`, `Start Queue`, `Stop Queue`).
 - **Large download lists**: display rows are built only for the visible/accessibility window instead of every item every frame; filtering reads only the cells it needs; the command palette builds its match list once per render. A 10,000-row regression/stress check proves virtualization.
+- **Linkgrabber package editor**: package-name/path validation disables Start until fixed; Enter commits a field instead of starting downloads; Escape leaves the editor before closing the window; deleting archives is cleared when extraction is off; **Apply to all** bulk-copies folder/password/archive settings without changing package names.
 - **Interface font on Linux**: bundled JetBrains Mono (OFL), matching the fork's look; Tahoma fallback resolves to the bundled Mono.
 - **Artifact names**: ASCII `zDownloader3-*` only (no superscript `³`); release name dance dropped.
 
