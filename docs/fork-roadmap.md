@@ -46,11 +46,11 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 
 ## Packaging & release
 
-- ✅ `tools/installer/build-linux.sh` in place (script), not yet run locally (no `pwsh`/`rpmbuild`/`dpkg-deb` on this host without sudo)
-- 📋 `.deb` / `.rpm` / AppImage built by CI, not by hand (GitHub Actions)
-- 📋 Nightlies (`nightly` branch) built automatically
+- ✅ `tools/installer/build-linux.sh` runs in Release CI on Ubuntu 22.04 x86_64 and ARM64; its `.deb` and AppImage are smoke-tested on the runner that built them
+- ✅ Linux `.deb`, AppImage, `.zsync` and debug symbols built by CI, with ASCII `zDownloader3-*` names and one `SHA256SUMS.txt`
+- ✅ `nightly` branch: the Nightly workflow queues Release on every push and daily at 03:17 UTC; artifacts only, no release or store upload
 - 📋 Snap/Flatpak community packaging
-- 🔄 Fork prebuilt binaries via GitHub releases (once CI green)
+- ✅ Fork prebuilt binaries via GitHub prereleases (alpha — for testing only)
 
 ## Upstream maintenance
 

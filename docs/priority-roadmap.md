@@ -46,10 +46,10 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `crates/app/src/packagizer.rs`, settings/template data.
 - Done: new user gets useful rules in <1 min.
 
-### P2.2 CI release artifacts (.deb/AppImage/nightlies)
-- Scope: GitHub Actions builds Linux x86_64/arm64 `.deb`+AppImage; checksums/signing policy as current; optional nightly branch/workflow.
-- Files: `.github/workflows/release.yml`, `ci.yml`, `tools/installer/build-linux.sh`.
-- Done: tagged release auto-publishes artifacts; nightly optional.
+### P2.2 CI release artifacts (.deb/AppImage/nightlies) — ✅ done
+- Scope: GitHub Actions builds Linux x86_64/arm64 `.deb`, AppImage, `.zsync` and symbols with checksums/smoke tests; Nightly queues that pipeline on the `nightly` branch.
+- Files: `.github/workflows/release.yml`, `.github/workflows/nightly.yml`, `ci.yml`, `tools/installer/build-linux.sh`.
+- Done: tagged releases auto-publish; nightly pushes and the daily schedule produce Actions artifacts only (no release/store upload).
 
 ### P2.3 Grabber property editor polish
 - Scope: finish validation, keyboard flow, bulk edit, name/folder/password/extract/delete consistency.

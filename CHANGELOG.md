@@ -9,6 +9,7 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 - **Command palette (search bar is primary command discovery)**: full-width VSCodium-style search bar above the toolbar; type a command (e.g. `theme`, `sort`) and matches show as `category: option` rows (`Theme: Adwaita`) under the field in a capped foreground Area — never off-screen, never in the categories space. Two-pane Shape B: groups + counts left, commands/options right; Up/Down/Left/Right/Enter/Esc navigate; breadcrumb command search (`View → Theme`, `Arrange files`) with fuzzy/prefix/subsequence scoring; `…and {n} more…` footer; Esc clears.
 - **Palette focus fix for Wayland/Hyprland**: no every-frame focus steal on the search field — focus on click or while search text is present (`palette_open`), reducing the Super key latch stuck after `Super+1..9` workspace switches.
 - **Packagizer starter packs**: Archives, Videos, Music, Programs and Documents templates with preview, one-click append, fresh rule ids and duplicate detection; existing rules stay untouched and in order.
+- **Nightly/release CI**: Linux x86_64 and ARM64 `.deb`, AppImage, `.zsync` and symbols are built and smoke-tested by Release; the new Nightly workflow queues that pipeline on every `nightly` push and daily, keeping artifacts without publishing a release or uploading to stores.
 
 ### Changed
 - **Menu bar removed**: every command now lives behind a single toolbar **Menu** button + the search bar; `alt`+letter / `F10` mnemonics gone.

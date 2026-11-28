@@ -1,0 +1,33 @@
+# Nightly builds: every push to the `nightly` branch (and every night) queues the existing
+# Release workflow on that branch. Release then runs the verified Linux x86-64/ARM64 pipeline
+# (.deb, AppImage, .zsync, symbols, extension, smoke tests) and keeps the results as Actions
+# artifacts. A branch ref never publishes a GitHub release or sends extensions to a store.
+name: Nightly
+
+on:
+  push:
+    branches: [nightly]
+  schedule:
+    # 03:17 UTC daily; the build itself has its own timeout and concurrency in Release.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write # queue Release
+  contents: read
+
+concurrency:
+  group: nightly-trigger
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Queue Release on the nightly branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref nightly
+          echo "Nightly build queued: https://github.com/$GITHUB_REPOSITORY/actions/workflows/release.yml"
