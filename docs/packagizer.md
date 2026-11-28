@@ -4,6 +4,10 @@ zDownloader³'s rule chain for the link grabber, mirroring JDownloader2's Packag
 
 Open it: **Downloads → Packagize&r** (or `zdownloader3 --show packagizer`). The window's **Apply to list** re-runs the chain on the links already staged in the grabber.
 
+## Starter packs
+
+The **Starter pack** combo offers one-click rules for **Archives**, **Videos**, **Music**, **Programs** and **Documents**. The preview says what the pack groups; **Add pack** appends its rule with a fresh id. Existing rules stay untouched and in order, and a pack already in the chain is disabled so it cannot be added twice by accident.
+
 ## Rule fields
 
 | Field | Meaning |

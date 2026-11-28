@@ -34,13 +34,13 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 - ✅ Apply-at-add-time in the grabber + "Apply to list"
 - 📋 Priority action (needs engine support: ordering by priority)
 - 📋 Destination regex variable groups across rules (e.g., move renamed archive to subfolder named by group)
-- 📋 Built-in starter rule packs (archives → `Archives`, videos → `Videos`, …) as templates in the dialog
+- ✅ Built-in starter rule packs (Archives, Videos, Music, Programs, Documents) with preview, one-click append and duplicate detection
 
 ## Trust & safety
 
 - ✅ Packagizer regexes are inert-on-compile-fail; no panic paths; rename never produces empty name
 - ✅ ".." refused in destination payloads
-- 🔄 Credential handling: debrid/site logins already `keychain:`-backed; audit AD-hoc logging for leaks of cookies/passwords in UI/log outputs
+- ✅ Credential handling: debrid/site logins are `keychain:`-backed; logs/UI/CLI/API/crash/helper boundaries redact cookies, passwords and tokens
 - 📋 Plugin sandbox (in-process, untrusted) — if and when a plugin system lands, it must not be JVM-in-process like JD2's
 - 📋 SubConfiguration-style obfuscation deliberately not carried forward
 

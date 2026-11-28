@@ -41,7 +41,7 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 
 ## P2 — Onboarding + ship friction
 
-### P2.1 Starter Packagizer rule packs
+### P2.1 Starter Packagizer rule packs — ✅ done
 - Scope: built-in templates (Archives/Videos/Music/Programs/Documents), preview, one-click add, non-destructive merge.
 - Files: `crates/app/src/packagizer.rs`, settings/template data.
 - Done: new user gets useful rules in <1 min.

@@ -2,6 +2,9 @@
 # context	source	translation; a catalog for another language has the same rows.
 # A '#.' line is the translator note for the row under it.
 @id	language.name	English
+#. count in packagizer.rs
+#. {n} = a number (keep the braces as they are)
+@plural	Added {pack} ({n} rule).|Added {pack} ({n} rules).	Added {pack} ({n} rule).|Added {pack} ({n} rules).
 #. count in a dialog box
 #. never shown for a single file
 #. {n} = a number (keep the braces as they are)
@@ -282,6 +285,8 @@
 #. link in the empty download list: opens Add URL
 	Add new download	Add new download
 #. button in packagizer.rs
+	Add pack	Add pack
+#. button in packagizer.rs
 	Add rule	Add rule
 #. text in the Options window
 	Add the duplicate and overwrite the existing file	Add the duplicate and overwrite the existing file
@@ -458,7 +463,7 @@
 #. what a screen reader calls the Archive password window's box
 #. what a screen reader calls Link grabber's password box
 	Archive password	Archive password
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in packagizer.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 	Archives	Archives
@@ -1003,7 +1008,7 @@
 	Do not start downloading, only add files to the queue	Do not start downloading, only add files to the queue
 #. text in a dialog box
 	Do you want to create it?	Do you want to create it?
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in packagizer.rs
 #. category name: documents (pdf, doc…)
 	Documents	Documents
 #. text in countries.rs
@@ -1569,6 +1574,16 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Grenada	Grenada
+#. text in packagizer.rs
+	Group audio files into a Music package.	Group audio files into a Music package.
+#. text in packagizer.rs
+	Group documents and ebooks into a Documents package.	Group documents and ebooks into a Documents package.
+#. text in packagizer.rs
+	Group installers and programs into a Programs package.	Group installers and programs into a Programs package.
+#. text in packagizer.rs
+	Group video files into a Videos package.	Group video files into a Videos package.
+#. text in packagizer.rs
+	Group ZIP, 7z, RAR and other archive files into an Archives package.	Group ZIP, 7z, RAR and other archive files into an Archives package.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Guadeloupe	Guadeloupe
@@ -2202,7 +2217,7 @@
 	MP3, Opus and FLAC files are saved without chapters	MP3, Opus and FLAC files are saved without chapters
 #. text in errors.rs
 	much slower than the other connections; reconnecting	much slower than the other connections; reconnecting
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in packagizer.rs
 #. category name: audio files
 	Music	Music
 #. text in rssdlg.rs
@@ -2704,7 +2719,7 @@
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: label before the browser profile's name or folder (may stay empty)
 	Profile (optional):	Profile (optional):
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in packagizer.rs
 #. category name: programs and installers (exe, msi)
 	Programs	Programs
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3297,6 +3312,8 @@
 #. message or event log entry in the main window
 #. {version} = a version number; {format} = a video format code (keep the braces as they are)
 	Started with yt-dlp {version} ({format})	Started with yt-dlp {version} ({format})
+#. text in packagizer.rs
+	Starter pack:	Starter pack:
 #. text in helpers.rs
 #. the trailing ... means it is still going on: keep it
 	Starting...	Starting...
@@ -4169,7 +4186,7 @@
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	Video lookups use yt-dlp (about 23 MB, checked against its signature).
 #. text in the Link grabber window
 	Video:	Video:
-#. text in playlistdlg.rs
+#. text in packagizer.rs; text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 	Videos	Videos
 #. text in countries.rs
@@ -5122,6 +5139,9 @@ menu	&Add new download	&Add new download
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Automatic	&Automatic
 #. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	&Check all	&Check all
+#. menu command in the main window
 #. View → Text: letters drawn the classic way, hinted to whole pixels (crisp, coarse on a dense screen)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Classic	&Classic
@@ -5175,6 +5195,9 @@ menu	&Pause All	&Pause All
 menu	&Remove	&Remove
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	&Remove package	&Remove package
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Report a problem	&Report a problem
 #. menu command in the main window
 #. header menu: put the columns back as they first were (order, widths, all shown)
@@ -5202,6 +5225,12 @@ menu	&Show hidden tabs	&Show hidden tabs
 menu	&Smooth	&Smooth
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	&Start	&Start
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	&Start package	&Start package
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Start Queue	&Start Queue
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -5215,6 +5244,9 @@ menu	&Tray icon	&Tray icon
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Tutorials	&Tutorials
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	&Uncheck all	&Uncheck all
 #. menu command in standard windows
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Undo	&Undo
@@ -5324,6 +5356,12 @@ menu	Classic	Classic
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Clear all &filters	Clear all &filters
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	Copy &name	Copy &name
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	Copy &URL	Copy &URL
 #. menu command in the main window
 menu	Copy magnet link	Copy magnet link
 #. menu command in the main window
@@ -5457,6 +5495,9 @@ menu	On Double click	On Double click
 #. verb: opens the downloaded file
 #. what double-clicking a download does — verb: open the file
 menu	Open	Open
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	Open &folder	Open &folder
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it

@@ -67,6 +67,76 @@ impl Default for Rule {
     }
 }
 
+/// A built-in, one-click rule pack. Names and descriptions are catalog text; extensions and
+/// package names stay stable in saved rules.
+pub struct StarterPack {
+    name: &'static str,
+    description: &'static str,
+    exts: &'static str,
+    package: &'static str,
+}
+
+impl StarterPack {
+    fn rule(&self, id: u64) -> Rule {
+        Rule {
+            id,
+            name: crate::i18n::t(self.name).to_owned(),
+            exts: self.exts.to_owned(),
+            action: Action::MoveToPackage,
+            payload: self.package.to_owned(),
+            ..Default::default()
+        }
+    }
+
+    fn already_in(&self, rules: &[Rule]) -> bool {
+        rules.iter().any(|r| {
+            r.action == Action::MoveToPackage && r.exts == self.exts && r.payload == self.package
+        })
+    }
+}
+
+/// The starter packs offered in the Packagizer window. Adding one appends its rules; it never
+/// replaces or reorders what the user already has.
+pub fn starter_packs() -> &'static [StarterPack] {
+    static PACKS: [StarterPack; 5] = [
+        StarterPack {
+            name: crate::i18n::mark("Archives"),
+            description: crate::i18n::mark(
+                "Group ZIP, 7z, RAR and other archive files into an Archives package.",
+            ),
+            exts: "zip 7z rar tar gz bz2 xz tgz",
+            package: "Archives",
+        },
+        StarterPack {
+            name: crate::i18n::mark("Videos"),
+            description: crate::i18n::mark("Group video files into a Videos package."),
+            exts: "mp4 mkv avi mov webm flv wmv m4v mpg mpeg ts",
+            package: "Videos",
+        },
+        StarterPack {
+            name: crate::i18n::mark("Music"),
+            description: crate::i18n::mark("Group audio files into a Music package."),
+            exts: "mp3 flac wav aac ogg m4a wma opus",
+            package: "Music",
+        },
+        StarterPack {
+            name: crate::i18n::mark("Programs"),
+            description: crate::i18n::mark(
+                "Group installers and programs into a Programs package.",
+            ),
+            exts: "exe msi deb rpm appimage dmg pkg bin",
+            package: "Programs",
+        },
+        StarterPack {
+            name: crate::i18n::mark("Documents"),
+            description: crate::i18n::mark("Group documents and ebooks into a Documents package."),
+            exts: "pdf doc docx xls xlsx ppt pptx odt ods epub txt rtf",
+            package: "Documents",
+        },
+    ];
+    &PACKS
+}
+
 /// What the chain decided for one link. Applied by the grabber (renaming changes the link,
 /// moving changes its package, destination changes the package's folder).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -514,6 +584,85 @@ mod tests {
         let r = rule(Action::RenameFile, "");
         assert_eq!(apply(&[r], "https://a", "f", None, "p", 1, 0).name, None);
     }
+
+    #[test]
+    fn starter_packs_cover_the_common_families() {
+        let packs = starter_packs();
+        assert_eq!(packs.len(), 5);
+        assert_eq!(
+            packs.iter().map(|p| p.package).collect::<Vec<_>>(),
+            ["Archives", "Videos", "Music", "Programs", "Documents"]
+        );
+        for pack in packs {
+            let rule = pack.rule(1);
+            assert!(rule.enabled);
+            assert_eq!(rule.action, Action::MoveToPackage);
+            assert_eq!(rule.payload, pack.package);
+            assert!(!rule.exts.is_empty());
+        }
+    }
+
+    #[test]
+    fn starter_pack_appends_with_fresh_ids_and_keeps_existing_rules() {
+        let existing = Rule {
+            id: 7,
+            name: "Mine".into(),
+            payload: "Custom".into(),
+            ..Default::default()
+        };
+        let mut editor = Packagizer::new(vec![existing.clone()]);
+        editor.starter = 0;
+        editor.add_starter();
+        assert_eq!(editor.rules[0], existing);
+        assert_eq!(editor.rules.len(), 2);
+        assert_eq!(editor.rules[1].id, 8);
+        assert_eq!(editor.rules[1].payload, "Archives");
+        assert!(starter_packs()[0].already_in(&editor.rules));
+    }
+
+    #[test]
+    fn starter_pack_rules_apply_to_their_files() {
+        for (pack, file) in [
+            (&starter_packs()[0], "a.zip"),
+            (&starter_packs()[1], "a.mp4"),
+            (&starter_packs()[2], "a.flac"),
+            (&starter_packs()[3], "a.deb"),
+            (&starter_packs()[4], "a.pdf"),
+        ] {
+            let change = apply(&[pack.rule(1)], "https://a", file, None, "p", 1, 0);
+            assert_eq!(change.package.as_deref(), Some(pack.package));
+        }
+        let change = apply(
+            &[starter_packs()[0].rule(1)],
+            "https://a",
+            "a.mp4",
+            None,
+            "p",
+            1,
+            0,
+        );
+        assert_eq!(change.package, None);
+    }
+
+    #[test]
+    fn starter_controls_render_without_a_selected_rule() {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        crate::winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        let mut editor = Packagizer::new(Vec::new());
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(900.0, 600.0),
+            )),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            assert!(matches!(editor.body(ui, egui::Pos2::ZERO), Outcome::Open));
+        });
+        out.textures_delta.clear();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -541,7 +690,10 @@ pub struct Packagizer {
     pub rules: Vec<Rule>,
     next_id: u64,
     selected: Option<usize>,
-    status: Option<&'static str>,
+    /// The starter pack selected in the combo.
+    starter: usize,
+    /// A short status line (pack added, already present).
+    status: Option<String>,
 }
 
 impl Packagizer {
@@ -552,8 +704,24 @@ impl Packagizer {
             rules,
             next_id,
             selected,
+            starter: 0,
             status: None,
         }
+    }
+
+    /// Append the selected starter pack with fresh ids. Existing rules stay untouched and in
+    /// order; adding the same pack twice is refused by the dialog before this is called.
+    fn add_starter(&mut self) {
+        let Some(pack) = starter_packs().get(self.starter) else {
+            return;
+        };
+        self.rules.push(pack.rule(self.next_id));
+        self.next_id += 1;
+        self.selected = Some(self.rules.len() - 1);
+        self.status = Some(crate::i18n::fmt(
+            &crate::i18n::tn(1, "Added {pack} ({n} rule).", "Added {pack} ({n} rules)."),
+            &[("pack", crate::i18n::t(pack.name))],
+        ));
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Changes> {
@@ -586,6 +754,48 @@ impl Packagizer {
             "&Rule chain — first match wins, in this order:",
             LIGHT_TEXT(),
         );
+        // Starter packs live above the editor, away from the chain's Add / Remove controls.
+        let ex = o.x + LIST_W + 22.0;
+        let editor_w = DIALOG_W - LIST_W - 33.0;
+        let pack_names: Vec<&str> = starter_packs()
+            .iter()
+            .map(|pack| crate::i18n::t(pack.name))
+            .collect();
+        label(&p, ex, top + 12.0, crate::i18n::t("Starter pack:"));
+        if let Some(picked) = winui::combo_light(
+            ui,
+            r(o, ex - o.x, top + 20.0, 240.0, 21.0),
+            &pack_names,
+            self.starter,
+            true,
+            "packagizer-starter",
+        ) {
+            self.starter = picked;
+            self.status = None;
+        }
+        let pack = starter_packs()
+            .get(self.starter)
+            .or_else(|| starter_packs().first())
+            .expect("built-in starter packs");
+        let already = pack.already_in(&self.rules);
+        let add_pack = winui::button_light(
+            ui,
+            r(o, ex - o.x + 248.0, top + 20.0, 110.0, 21.0),
+            "Add pack",
+            if already {
+                ButtonKind::Disabled
+            } else {
+                ButtonKind::Normal
+            },
+            false,
+        );
+        if add_pack.clicked() && !already {
+            self.add_starter();
+        }
+        let description = crate::i18n::t(pack.description);
+        let note = self.status.as_deref().unwrap_or(description);
+        let note = winui::ellipsize(&p, &winui::tahoma(), note, editor_w);
+        text(&p, ex, top + 48.0, &note, winui::MUTED());
         // --- the rules list ---
         let list = egui::Rect::from_min_max(
             pos2(o.x + 11.0, top + 20.0),
@@ -642,6 +852,7 @@ impl Packagizer {
             false,
         );
         if add.clicked() {
+            self.status = None;
             self.rules.push(Rule {
                 id: self.next_id,
                 ..Default::default()
@@ -662,6 +873,7 @@ impl Packagizer {
         if dup.clicked()
             && let Some((at, mut r)) = dup_i
         {
+            self.status = None;
             r.id = self.next_id;
             self.next_id += 1;
             r.name.push_str(" (copy)");
@@ -679,6 +891,7 @@ impl Packagizer {
             && let Some(i) = self.selected
             && i < self.rules.len()
         {
+            self.status = None;
             self.rules.remove(i);
             self.selected = None;
         }
@@ -717,61 +930,71 @@ impl Packagizer {
         if let Some(i) = self.selected
             && i < self.rules.len()
         {
-            let ex = o.x + LIST_W + 22.0;
-            let w = r(o, ex - o.x, 0.0, DIALOG_W - LIST_W - 33.0, 21.0).width();
-            label(&p, ex, top + 30.0, "Name:");
+            let editor_top = top + 40.0;
+            let w = editor_w;
+            label(&p, ex, editor_top + 30.0, "Name:");
             winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 44.0, w, 21.0),
+                r(o, ex - o.x, editor_top + 44.0, w, 21.0),
                 &mut self.rules[i].name,
                 true,
                 false,
             );
-            label(&p, ex, top + 72.0, "URL (regex, empty = any):");
+            label(&p, ex, editor_top + 72.0, "URL (regex, empty = any):");
             winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 86.0, w, 21.0),
+                r(o, ex - o.x, editor_top + 86.0, w, 21.0),
                 &mut self.rules[i].url,
                 true,
                 false,
             );
-            label(&p, ex, top + 114.0, "File name (regex, empty = any):");
+            label(
+                &p,
+                ex,
+                editor_top + 114.0,
+                "File name (regex, empty = any):",
+            );
             winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 128.0, w, 21.0),
+                r(o, ex - o.x, editor_top + 128.0, w, 21.0),
                 &mut self.rules[i].filename,
                 true,
                 false,
             );
-            label(&p, ex, top + 156.0, "Extensions (rar, 7z…; empty = any):");
+            label(
+                &p,
+                ex,
+                editor_top + 156.0,
+                "Extensions (rar, 7z…; empty = any):",
+            );
             winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 170.0, w, 21.0),
+                r(o, ex - o.x, editor_top + 170.0, w, 21.0),
                 &mut self.rules[i].exts,
                 true,
                 false,
             );
-            label(&p, ex, top + 198.0, "Minimum size, bytes (0 = any):");
+            label(&p, ex, editor_top + 198.0, "Minimum size, bytes (0 = any):");
             let mut min_s = self.rules[i].min_size.to_string();
             winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 212.0, 140.0, 21.0),
+                r(o, ex - o.x, editor_top + 212.0, 140.0, 21.0),
                 &mut min_s,
                 true,
                 false,
             );
             self.rules[i].min_size = min_s.trim().parse().unwrap_or(0);
-            label(&p, ex, top + 240.0, "Maximum size, bytes (0 = any):");
+            label(&p, ex, editor_top + 240.0, "Maximum size, bytes (0 = any):");
             let mut max_s = self.rules[i].max_size.to_string();
             winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 254.0, 140.0, 21.0),
+                r(o, ex - o.x, editor_top + 254.0, 140.0, 21.0),
                 &mut max_s,
                 true,
                 false,
             );
             self.rules[i].max_size = max_s.trim().parse().unwrap_or(0);
-            label(&p, ex, top + 282.0, "Action:");
+            label(&p, ex, editor_top + 282.0, "Action:");
             let actions = [
                 "Move to package",
                 "Rename file",
@@ -786,7 +1009,7 @@ impl Packagizer {
             };
             if let Some(picked) = winui::combo_light(
                 ui,
-                r(o, ex - o.x, top + 296.0, w, 21.0),
+                r(o, ex - o.x, editor_top + 296.0, w, 21.0),
                 &actions,
                 cur,
                 true,
@@ -808,11 +1031,11 @@ impl Packagizer {
                 ),
                 Action::StopAfterRule => ("(This rule only stops the chain)", false),
             };
-            label(&p, ex, top + 324.0, payload_label);
+            label(&p, ex, editor_top + 324.0, payload_label);
             let mut payload = self.rules[i].payload.clone();
             if winui::edit_light(
                 ui,
-                r(o, ex - o.x, top + 338.0, w, 21.0),
+                r(o, ex - o.x, editor_top + 338.0, w, 21.0),
                 &mut payload,
                 payload_enabled,
                 false,
@@ -825,7 +1048,7 @@ impl Packagizer {
                 text(
                     &p,
                     ex,
-                    top + 368.0,
+                    editor_top + 368.0,
                     "Variables: <filename> <name> <ext> <packagename> <index> <simpledate:yyyy-MM-dd>",
                     winui::MUTED(),
                 );
