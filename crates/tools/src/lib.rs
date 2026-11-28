@@ -42,9 +42,13 @@ const MDM_KEY: &str = include_str!("../keys/mdm-release.asc");
 /// Where releases come from.
 const RELEASES: &str = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
 
+fn redact_http(e: &reqwest::Error) -> String {
+    mdm_engine::redact::text(&e.to_string())
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("network: {0}")]
+    #[error("network: {}", redact_http(.0))]
     Http(#[from] reqwest::Error),
     #[error("disk: {0}")]
     Io(#[from] std::io::Error),
@@ -54,7 +58,7 @@ pub enum Error {
     BadChecksum,
     #[error("the release has no {0}")]
     Missing(String),
-    #[error("unexpected release data: {0}")]
+    #[error("unexpected release data: {}", mdm_engine::redact::text(.0))]
     BadRelease(String),
     /// A program chosen as yt-dlp or ffmpeg (`chosen`) didn't answer as one.
     #[error("this program isn't {0}")]

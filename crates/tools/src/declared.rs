@@ -124,10 +124,17 @@ pub fn look_up(
     let Some(declared) = read(&url, browser, reader) else {
         return first.map(|(l, o)| (l, o, None));
     };
-    tracing::info!(page = %page, video = %declared.address, "the page declares its video");
+    tracing::info!(
+        page = %mdm_engine::redact::url(page),
+        video = %mdm_engine::redact::url(&declared.address),
+        "the page declares its video"
+    );
     let theirs = resolve::look_up_kept(exe, &declared.address, &declared.browser(browser));
     if let Err(e) = &theirs {
-        tracing::info!(video = %declared.address, "the page's declared video: {e}");
+        tracing::info!(
+            video = %mdm_engine::redact::url(&declared.address),
+            "the page's declared video: {e}"
+        );
     }
     settle(first, declared, theirs)
 }

@@ -19,6 +19,9 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 ### Fixed
 - **Super key latched/stuck** after moving a window between workspaces with `Super+1..9` on Wayland/Hyprland — mitigation via palette/top-bar focus handling.
 
+### Security
+- **Credential redaction at output boundaries**: URL userinfo/query/fragment secrets, authorization/cookie headers, JSON/form fields, helper password/token flags, bearer tokens, helper stderr, panic messages, service errors, CLI output and automation/remote API list responses are redacted before they reach logs, the interface or reports. Regression tests and a source guard cover the boundaries.
+
 ## [0.6.0-alpha.4] - 2026-11-17
 
 Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.

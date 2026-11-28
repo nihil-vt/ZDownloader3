@@ -149,10 +149,10 @@ fn hook_panics() {
     let default = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let p = Panic {
-            message: info
-                .payload_as_str()
-                .unwrap_or("(a panic without a message)")
-                .to_owned(),
+            message: mdm_engine::redact::text(
+                info.payload_as_str()
+                    .unwrap_or("(a panic without a message)"),
+            ),
             location: info.location().map(|l| l.to_string()).unwrap_or_default(),
             thread: std::thread::current()
                 .name()

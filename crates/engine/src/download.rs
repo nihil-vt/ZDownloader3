@@ -362,7 +362,7 @@ pub enum Error {
     /// 429 / 503: the server is busy; retry after its `Retry-After` when it gives one.
     #[error("server busy ({0})")]
     Throttled(StatusCode, Option<Duration>),
-    #[error("server sent an unexpected range: {0}")]
+    #[error("server sent an unexpected range: {}", crate::redact::text(.0))]
     BadRange(String),
     #[error("connection closed before the segment was complete")]
     ShortBody,
@@ -371,7 +371,7 @@ pub enum Error {
     /// The server ignores ranges and the probe connection can't take the file back alone.
     #[error("the server does not support ranges")]
     NoRanges,
-    #[error("cannot resume: {0}")]
+    #[error("cannot resume: {}", crate::redact::text(.0))]
     BadState(String),
     #[error("disk: {0}")]
     Io(Arc<io::Error>),
@@ -422,7 +422,7 @@ pub enum Error {
     #[error("the file's {0} checksum doesn't match (the data is kept; redownload it)")]
     ChecksumMismatch(&'static str),
     /// An FTP server's refusal: its reply code and text.
-    #[error("the FTP server answered {code} {text}")]
+    #[error("the FTP server answered {code} {}", crate::redact::text(text))]
     FtpReply { code: u32, text: String },
     /// A network failure outside HTTP (FTP's sessions): `cause` as the system words it.
     #[error("{}", describe_net(*.kind, .cause))]
@@ -564,6 +564,7 @@ fn describe_net(kind: NetKind, cause: &str) -> String {
         NetKind::Lost => "the connection was lost while receiving data",
         NetKind::Tls => "the secure connection failed",
     };
+    let cause = crate::redact::text(cause);
     if cause.is_empty() {
         what.to_owned()
     } else {

@@ -1271,14 +1271,15 @@ pub fn spawn(mut cmd: Command, name: &str) -> Result<Spawned, ProcError> {
                 if let Some(w) = line.strip_prefix("WARNING:") {
                     let mut ws = warnings.lock().unwrap();
                     if ws.len() < WARNINGS_KEPT {
-                        ws.push(w.trim().to_owned());
+                        ws.push(mdm_engine::redact::text(w.trim()));
                     }
                 }
                 let mut t = tail.lock().unwrap();
                 if t.len() >= TAIL {
                     t.pop_front();
                 }
-                t.push_back(line);
+                // A helper may echo an address, cookie header or password flag in stderr.
+                t.push_back(mdm_engine::redact::text(&line));
             }
             done.store(true, std::sync::atomic::Ordering::Release);
         });

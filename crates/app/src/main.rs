@@ -263,7 +263,14 @@ pub fn set_clipboard(text: &str) -> bool {
 
 fn write_clipboard(off: bool, text: String) -> Option<String> {
     if off {
-        tracing::info!("clipboard (off-screen, not copied): {text}");
+        // Off-screen runs need proof a copy happened, not the secret itself. An address is
+        // safe to show once its credentials are hidden; arbitrary text is counted only.
+        let shown = if url::Url::parse(&text).is_ok() {
+            mdm_engine::redact::url(&text)
+        } else {
+            format!("{} characters", text.chars().count())
+        };
+        tracing::info!("clipboard (off-screen, not copied): {shown}");
         None
     } else {
         Some(text)
@@ -954,5 +961,53 @@ mod tests {
             .lines()
             .find_map(|l| l.strip_prefix("StartupWMClass="));
         assert_eq!(class, Some(super::APP_ID));
+    }
+
+    /// Secrets must not reach logs, the interface or crash reports through the boundaries that
+    /// handle arbitrary clipboard text, addresses, helper stderr or panic messages.
+    #[test]
+    fn secret_boundaries_keep_their_redaction() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(std::path::Path::parent)
+            .expect("workspace root");
+        let forbidden = [
+            "clipboard (off-screen, not copied): {text}",
+            "open in the browser (off-screen, not opened): {url}",
+            "t.push_back(line);",
+            "ws.push(w.trim().to_owned());",
+            "url: if cmd.remote {",
+            "\"index\": e.index, \"title\": e.title, \"url\": e.url,",
+        ];
+        let required = [
+            ("crates/app/src/main.rs", "mdm_engine::redact::url(&text)"),
+            ("crates/app/src/launch.rs", "mdm_engine::redact::url(url)"),
+            ("crates/app/src/crash.rs", "mdm_engine::redact::text("),
+            (
+                "crates/app/src/app.rs",
+                "url: mdm_engine::redact::url(i.url.as_ref())",
+            ),
+            (
+                "crates/tools/src/proc.rs",
+                "mdm_engine::redact::text(&line)",
+            ),
+            ("crates/cli/src/lib.rs", "fn redacted(text: &str) -> String"),
+            ("crates/engine/src/unlock.rs", "crate::redact::text(m)"),
+            (
+                "crates/torrent/src/lib.rs",
+                "TorrentError::Engine(mdm_engine::redact::text",
+            ),
+        ];
+        for (file, needle) in required {
+            let mut src = std::fs::read_to_string(root.join(file)).unwrap();
+            // Not this guard's own patterns.
+            if let Some(me) = src.find("fn secret_boundaries_keep_their_redaction") {
+                src.truncate(me);
+            }
+            assert!(src.contains(needle), "{file} lost its redaction boundary");
+            for bad in forbidden {
+                assert!(!src.contains(bad), "{file} leaks through {bad}");
+            }
+        }
     }
 }

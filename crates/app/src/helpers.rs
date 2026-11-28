@@ -94,7 +94,10 @@ impl Helpers {
                 match res {
                     Ok(installed) => s.ready.push((name, installed.version)),
                     Err(e) => {
-                        tracing::warn!("helper download failed: {name}: {e}");
+                        tracing::warn!(
+                            "helper download failed: {name}: {}",
+                            mdm_engine::redact::text(&e.to_string())
+                        );
                         s.error = Some((
                             name,
                             crate::errors::tools(&e),

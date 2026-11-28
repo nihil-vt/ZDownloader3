@@ -292,6 +292,7 @@ fn prepare(job: &Job, shared: Arc<Mutex<Shared>>, ctx: egui::Context) {
                     set(&shared, &ctx, |s| s.made = Some(made));
                 }
                 Err(e) => {
+                    let e = mdm_engine::redact::text(&e);
                     tracing::warn!("crash report: symbols not fetched: {e}");
                     set(&shared, &ctx, |s| s.no_symbols = Some(e));
                 }

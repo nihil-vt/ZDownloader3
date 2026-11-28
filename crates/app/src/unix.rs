@@ -2516,11 +2516,17 @@ pub mod open_events {
         fn hand(&self, item: String) {
             match mdm_ipc::parse_args(std::slice::from_ref(&item)) {
                 Some(cmd) => {
-                    tracing::info!("opened from the system: {item}");
+                    tracing::info!(
+                        "opened from the system: {}",
+                        mdm_engine::redact::text(&item)
+                    );
                     let _ = self.ivars().tx.send(mdm_ipc::Incoming { cmd, reply: None });
                     (self.ivars().wake)();
                 }
-                None => tracing::info!("opened from the system, not a torrent: {item}"),
+                None => tracing::info!(
+                    "opened from the system, not a torrent: {}",
+                    mdm_engine::redact::text(&item)
+                ),
             }
         }
     }

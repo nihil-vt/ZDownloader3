@@ -191,19 +191,20 @@ impl std::fmt::Display for Error {
             Error::WrongPassword => write!(f, "wrong password"),
             Error::MissingVolume(0) => write!(f, "a volume is missing"),
             Error::MissingVolume(n) => write!(f, "volume {n} is missing"),
-            Error::Damaged(s) => write!(f, "damaged: {s}"),
+            Error::Damaged(s) => write!(f, "damaged: {}", mdm_engine::redact::text(s)),
             Error::TooBig { would, limit } => {
                 write!(f, "would write {would} bytes (limit {limit})")
             }
             Error::TooMany => write!(f, "too many entries or folders too deep"),
             Error::NoTool => write!(f, "7z and RAR archives need 7-Zip, and none was found"),
-            Error::NoRoom(s) => write!(f, "not enough free space: {s}"),
+            Error::NoRoom(s) => write!(f, "not enough free space: {}", mdm_engine::redact::text(s)),
             Error::Partial(dir) => {
                 write!(f, "stopped partway; extracted so far: {}", dir.display())
             }
             Error::Unplaced { to, left, why } => write!(
                 f,
-                "moving the files stopped ({why}); moved to {}, the rest in {}",
+                "moving the files stopped ({}); moved to {}, the rest in {}",
+                mdm_engine::redact::text(why),
                 to.display(),
                 left.display()
             ),

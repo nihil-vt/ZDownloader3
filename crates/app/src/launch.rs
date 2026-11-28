@@ -48,7 +48,10 @@ pub fn open(target: impl AsRef<OsStr>) {
 /// person at the browser: its log says what would have opened.
 pub fn open_page(url: &str) {
     if crate::offscreen() {
-        tracing::info!("open in the browser (off-screen, not opened): {url}");
+        tracing::info!(
+            "open in the browser (off-screen, not opened): {}",
+            mdm_engine::redact::url(url)
+        );
     } else {
         open(url);
     }

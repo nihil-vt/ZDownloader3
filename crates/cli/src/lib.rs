@@ -290,7 +290,10 @@ async fn through_account(
     // As the app: a service that can't say which hosts it takes isn't asked; the address is
     // downloaded itself (said on stderr, not in the JSON output).
     let unlocker = accounts.unlocker(url, &opts).await.unwrap_or_else(|e| {
-        eprintln!("warning: {e}; downloading the address itself");
+        eprintln!(
+            "warning: {}; downloading the address itself",
+            redacted(&e.to_string())
+        );
         None
     });
     if let Some(u) = &unlocker {
@@ -309,6 +312,12 @@ fn emit(v: serde_json::Value) {
     let mut out = std::io::stdout().lock();
     let _ = writeln!(out, "{v}");
     let _ = out.flush();
+}
+
+/// Text on the command line is a log too: hide credentials before it reaches a terminal or a
+/// script's JSON consumer.
+fn redacted(text: &str) -> String {
+    mdm_engine::redact::text(text)
 }
 
 /// A failure already printed (the app's own `{"error"}` answer): exit 1, print nothing more.
@@ -358,7 +367,7 @@ fn pair() -> anyhow::Result<()> {
             Ok(())
         }
         Err(e) => {
-            eprintln!("{}", e.error);
+            eprintln!("{}", redacted(&e.error));
             Err(Reported.into())
         }
     }
@@ -458,10 +467,10 @@ pub fn main_with(args: Vec<OsString>, accounts: Option<&dyn Accounts>) -> ExitCo
             if json {
                 match e.downcast_ref::<NoFormat>() {
                     Some(n) => emit(n.json()),
-                    None => emit(json!({ "error": format!("{e:#}") })),
+                    None => emit(json!({ "error": redacted(&format!("{e:#}")) })),
                 }
             } else {
-                eprintln!("Error: {e:?}");
+                eprintln!("Error: {}", redacted(&format!("{e:?}")));
             }
             ExitCode::FAILURE
         }
@@ -605,7 +614,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                 eprintln!();
             }
             for (_, e) in &p.events {
-                eprintln!("{e}");
+                eprintln!("{}", redacted(e));
             }
             match p.state {
                 State::Done(f) => {
@@ -697,7 +706,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                     seen += 1;
                     if json {
                         emit(json!({
-                            "index": e.index, "title": e.title, "url": e.url,
+                            "index": e.index, "title": e.title, "url": redacted(&e.url),
                             "duration": e.duration, "unavailable": e.unavailable,
                         }));
                     } else {
@@ -705,7 +714,12 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                             .duration
                             .map_or("--:--".into(), mdm_tools::playlist::clock);
                         let gone = if e.unavailable { "  (unavailable)" } else { "" };
-                        println!("{:>6}  {len:>8}  {}  {}{gone}", e.index, e.title, e.url);
+                        println!(
+                            "{:>6}  {len:>8}  {}  {}{gone}",
+                            e.index,
+                            e.title,
+                            redacted(&e.url)
+                        );
                     }
                 }
                 if p.done {
@@ -808,10 +822,15 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                         failed += 1;
                         if json {
                             emit(
-                                json!({ "event": "failed", "index": e.index, "error": format!("{other:?}") }),
+                                json!({ "event": "failed", "index": e.index, "error": redacted(&format!("{other:?}")) }),
                             );
                         } else {
-                            println!("[{}/{n}] failed: {} ({other:?})", i + 1, e.title);
+                            println!(
+                                "[{}/{n}] failed: {} ({})",
+                                i + 1,
+                                e.title,
+                                redacted(&format!("{other:?}"))
+                            );
                         }
                     }
                 }
@@ -1028,6 +1047,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                 let p = job.progress();
                 for (_, text) in p.events.iter().skip(said) {
+                    let text = redacted(text);
                     if json {
                         emit(json!({ "event": "note", "text": text }));
                     } else {
@@ -1071,7 +1091,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                                     mdm_tools::video::SubReason::TooManyRequests => {
                                         "the site refused (too many requests)".to_owned()
                                     }
-                                    mdm_tools::video::SubReason::Other(w) => w.clone(),
+                                    mdm_tools::video::SubReason::Other(w) => redacted(w),
                                 };
                                 (s.code.clone(), s.name.clone(), why, s.beside)
                             })
@@ -1305,10 +1325,11 @@ fn pick_quality(
 /// yt-dlp's message without its advice for its own command line ("Use --list-formats for a list
 /// of available formats"): `video-get` lists them itself (#1240).
 fn without_list_advice(message: &str) -> String {
-    match message.find(" Use --list-formats") {
+    let out = match message.find(" Use --list-formats") {
         Some(i) => message[..i].to_owned(),
         None => message.to_owned(),
-    }
+    };
+    redacted(&out)
 }
 
 /// `video-get` found nothing to download (#1240): why, with what the page offers instead, as

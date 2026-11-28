@@ -2780,7 +2780,10 @@ impl App {
             let debrid = self.debrid.clone();
             self.rt.spawn(async move {
                 if let Err(e) = debrid.refresh_hosts().await {
-                    tracing::warn!("debrid host lists: {e:?}");
+                    tracing::warn!(
+                        "debrid host lists: {}",
+                        mdm_engine::redact::text(&format!("{e:?}"))
+                    );
                 }
             });
         }
@@ -4172,7 +4175,10 @@ impl App {
         let (debrid, url) = (self.debrid.clone(), i.url.clone());
         self.rt.spawn(async move {
             if let Err(e) = debrid.release(&url).await {
-                tracing::warn!("debrid: the link stays in the service's list: {e:?}");
+                tracing::warn!(
+                    "debrid: the link stays in the service's list: {}",
+                    mdm_engine::redact::text(&format!("{e:?}"))
+                );
             }
         });
     }
@@ -6196,6 +6202,7 @@ impl App {
                             }
                         }
                         Err(e) => {
+                            let e = mdm_engine::redact::text(&e);
                             tracing::warn!("rss: feed {id}: {e}");
                             self.rss.failed(id, e, now);
                         }
@@ -6324,6 +6331,7 @@ impl App {
         let meta = match res {
             Ok(m) => m,
             Err(e) => {
+                let e = mdm_engine::redact::text(&e);
                 tracing::warn!("rss: rule {:?}: {title}: {e}", r.name);
                 self.rss.note(
                     now,
@@ -6552,7 +6560,7 @@ impl App {
             crate::clipbatch::Clip::Pattern(p) => {
                 tracing::info!(
                     "add batch download from clipboard: the pattern {}",
-                    p.address
+                    mdm_engine::redact::text(&p.address)
                 );
                 if self.batch.is_none() {
                     self.batch = Some(crate::batch::Batch::with_pattern(p));
@@ -6675,15 +6683,9 @@ impl App {
                     .map(|i| DownloadInfo {
                         id: i.id,
                         file: i.file_name.clone(),
-                        // A paired device sees no folder of the computer's, nor a password in
-                        // an address.
-                        url: if cmd.remote {
-                            let mut u = i.url.clone();
-                            let _ = u.set_password(None);
-                            u.to_string()
-                        } else {
-                            i.url.to_string()
-                        },
+                        // Neither a paired device nor a CLI JSON consumer needs credentials in
+                        // an address or a server's raw error text.
+                        url: mdm_engine::redact::url(i.url.as_ref()),
                         path: if cmd.remote {
                             String::new()
                         } else {
@@ -6695,7 +6697,11 @@ impl App {
                         speed: if i.live.is_some() { i.rate() as u64 } else { 0 },
                         added: i.added.clone(),
                         category: i.category.key().into_owned(),
-                        error: i.error.clone().filter(|_| i.status == Status::Error),
+                        error: i
+                            .error
+                            .clone()
+                            .filter(|_| i.status == Status::Error)
+                            .map(|e| mdm_engine::redact::text(&e)),
                     })
                     .collect();
                 let speed: f64 = self
@@ -6933,6 +6939,7 @@ impl App {
             let meta = match res {
                 Ok(meta) => meta,
                 Err(e) => {
+                    let e = mdm_engine::redact::text(&e);
                     tracing::warn!("remote control: a torrent could not be read: {e}");
                     if tell {
                         self.notice = Some((
@@ -11761,7 +11768,10 @@ impl App {
                             .collect()
                     }
                     Err(e) => {
-                        tracing::info!("link grabber: a page couldn't be read: {e}");
+                        tracing::info!(
+                            "link grabber: a page couldn't be read: {}",
+                            mdm_engine::redact::text(&e.to_string())
+                        );
                         Vec::new()
                     }
                 };
@@ -15501,5 +15511,33 @@ mod start_disk_tests {
             Some(&a),
             "the finished file last"
         );
+    }
+
+    /// The automation API and a paired device's list must not become a way to read credentials
+    /// out of an address or a server's raw error text.
+    #[test]
+    fn api_list_redacts_addresses_and_errors() {
+        let mut app = app_with(vec![row(1, PathBuf::from("a.bin"), Status::Error)]);
+        app.items[0].url =
+            url::Url::parse("https://user:secret@example.com/file?token=abc&name=a").unwrap();
+        app.items[0].status = Status::Error;
+        app.items[0].error = Some("server said token=abc".into());
+        app.settings.automation_api = true;
+        app.settings.remote_on = true;
+        for remote in [false, true] {
+            let answer = app.answer(&ipc::Command {
+                query: Some("list".into()),
+                remote,
+                ..Default::default()
+            });
+            let list: ipc::api::ListAnswer = serde_json::from_str(&answer).unwrap();
+            let item = list.downloads.iter().find(|d| d.id == 1).unwrap();
+            assert!(!item.url.contains("secret"), "{}", item.url);
+            assert!(!item.url.contains("token=abc"), "{}", item.url);
+            assert!(item.url.contains("token=***"), "{}", item.url);
+            let error = item.error.as_deref().unwrap();
+            assert!(!error.contains("token=abc"), "{error}");
+            assert!(error.contains("token=***"), "{error}");
+        }
     }
 }

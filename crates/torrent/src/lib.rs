@@ -92,7 +92,7 @@ pub enum TorrentError {
 }
 
 fn engine(e: impl std::fmt::Display) -> TorrentError {
-    TorrentError::Engine(e.to_string())
+    TorrentError::Engine(mdm_engine::redact::text(&e.to_string()))
 }
 
 /// The most a .torrent file may be (#40): the largest real ones (a great many files) are a few

@@ -23,14 +23,17 @@ pub fn describe(e: &Error) -> String {
         ),
         Error::BadRange(what) => fmt(
             t("the server sent an unexpected part of the file ({detail})"),
-            &[("detail", &ltr(what))],
+            &[("detail", &ltr(&mdm_engine::redact::text(what)))],
         ),
         Error::ShortBody => t("the connection closed before the part was complete").to_owned(),
         Error::FileChanged => t("the file changed on the server").to_owned(),
         Error::NoRanges => {
             t("the server can't send parts of the file, so it can't be resumed").to_owned()
         }
-        Error::BadState(what) => fmt(t("cannot resume: {detail}"), &[("detail", &ltr(what))]),
+        Error::BadState(what) => fmt(
+            t("cannot resume: {detail}"),
+            &[("detail", &ltr(&mdm_engine::redact::text(what)))],
+        ),
         Error::Io(io) => fmt(
             t("disk error: {error}"),
             &[("error", &os_text(&io.to_string()))],
@@ -81,7 +84,10 @@ pub fn describe(e: &Error) -> String {
         Error::FtpReply { code, text } => fmt(
             // i18n: {code} is the FTP server's reply number (such as 550), {reply} the words it sent with it (left as sent)
             t("the FTP server answered {code} {reply}"),
-            &[("code", &ltr(&code.to_string())), ("reply", &ltr(text))],
+            &[
+                ("code", &ltr(&code.to_string())),
+                ("reply", &ltr(&mdm_engine::redact::text(text))),
+            ],
         ),
         Error::Refused(r) => refusal(r),
         Error::NoCertificates => {
@@ -97,7 +103,7 @@ pub fn describe(e: &Error) -> String {
                 // i18n: an FTPS (or other TLS) connection could not be secured
                 NetKind::Tls => t("the secure connection failed"),
             };
-            let cause = os_text(cause);
+            let cause = os_text(&mdm_engine::redact::text(cause));
             if cause.is_empty() {
                 what.to_owned()
             } else {
@@ -231,7 +237,10 @@ pub fn service(service: &str, fault: &mdm_engine::ServiceFault) -> String {
             return fmt(
                 // i18n: a debrid service's error in its own words (English); {service} its name
                 t("{service}: {message}"),
-                &[("service", service), ("message", &ltr(message))],
+                &[
+                    ("service", service),
+                    ("message", &ltr(&mdm_engine::redact::text(message))),
+                ],
             );
         }
     };
@@ -245,7 +254,7 @@ fn refusal(r: &Refusal) -> String {
             t(
                 "Google Drive won't give this file now: {message} (signing in to Google in your browser often helps; otherwise, try again later)",
             ),
-            &[("message", &ltr(message))],
+            &[("message", &ltr(&mdm_engine::redact::text(message)))],
         ),
         Refusal::SignIn => {
             // i18n: a download's error: a Google Drive file that isn't shared with everyone
@@ -343,7 +352,7 @@ pub fn tools(e: &mdm_tools::Error) -> String {
         // i18n: error installing yt-dlp or ffmpeg; {detail} = the technical detail, in English
         E::BadRelease(detail) => fmt(
             t("its release information is not as expected: {detail}"),
-            &[("detail", detail)],
+            &[("detail", &ltr(&mdm_engine::redact::text(detail)))],
         ),
         E::Download { error, .. } => describe(error),
         E::Adapter(e) => adapter(e),

@@ -126,7 +126,7 @@ impl std::fmt::Display for ServiceFault {
             ServiceFault::UnsafeName(n) => {
                 return write!(f, "a file's name can't be written safely: {n}");
             }
-            ServiceFault::Other(m) => return f.write_str(m),
+            ServiceFault::Other(m) => return f.write_str(&crate::redact::text(m)),
         };
         f.write_str(s)
     }

@@ -462,9 +462,12 @@ pub fn refresh_blocklist(
                         );
                     }
                 }
-                None => tracing::warn!("blocklist: {url} is not a list MDM can read"),
+                None => tracing::warn!(
+                    "blocklist: {} is not a list MDM can read",
+                    mdm_engine::redact::url(&url)
+                ),
             },
-            Err(e) => tracing::warn!("blocklist: {e}"),
+            Err(e) => tracing::warn!("blocklist: {}", mdm_engine::redact::text(&e.to_string())),
         }
         let _ = std::fs::remove_file(&download);
         let _ = std::fs::remove_file(mdm_engine::state::state_path(&download));

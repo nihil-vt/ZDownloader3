@@ -6,30 +6,30 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 
 ## P0 — Now (stability + daily UX)
 
-### P0.1 Wayland Super-latch verify+harden
+### P0.1 Wayland Super-latch verify+harden — ✅ done
 - Scope: real Hyprland/Wayland test `Super+1..9` after window move/focus/search; audit `request_focus`/`memory_mut().request_focus`/search-field focus paths.
 - Files: `crates/app/src/app.rs`, `crates/app/src/chrome.rs`.
 - Done: no stuck Super after workspace switch; no focus-steal regressions; keyboard nav still works.
 - Risk: Wayland IME/focus edge cases; needs interactive verify.
 
-### P0.2 Command palette coverage + shortcuts/frecency
+### P0.2 Command palette coverage + shortcuts/frecency — ✅ done
 - Scope: every toolbar/menu/context action discoverable by name; shortcut hint in row; recent/frecency ranking; stable group→command nav; clean empty/no-result states.
 - Files: `crates/app/src/app.rs` (palette build/match/fire).
 - Done: `theme/sort/queue/extract/...` all findable; Enter fires; hints shown; repeat commands bubble up.
 
-### P0.3 Column filter funnels (JD2 header)
+### P0.3 Column filter funnels (JD2 header) — ✅ done (verified existing)
 - Scope: per-column filter dropdown/funnel in list and grabber headers (text/status/host/size/category); clear-all; filter indicator.
 - Files: `crates/app/src/list.rs`, grabber/list header code, filter state/model.
 - Done: filter by column, combine filters, clear fast; no perf hit on large lists.
 
 ## P1 — Core JD2 parity
 
-### P1.1 Grabber context menu JD2-flavored
+### P1.1 Grabber context menu JD2-flavored — ✅ done
 - Scope: right-click package/link: start/force-start, priority (later hook), remove, open folder, copy URL/name, properties, check/uncheck.
 - Files: `crates/app/src/grabber.rs`, shared context menu helpers.
 - Done: key JD2 grabber actions one click from context menu.
 
-### P1.2 Credential leak audit
+### P1.2 Credential leak audit — ✅ done
 - Scope: audit logs/errors/UI/debug/remote for cookies/passwords/tokens; redact at boundary; add tests/grep guard.
 - Files: `crates/app/src/*`, `crates/engine/src/*`, `crates/torrents/*`, remote/api.
 - Done: secrets never in logs/UI; redaction tests pass.
