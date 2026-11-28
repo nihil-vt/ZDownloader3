@@ -10726,9 +10726,11 @@ impl App {
         let resp = ui.put(te_rect, te);
         let changed = resp.changed();
         self.tb_search = search;
-        // Focus only on click or while the palette is open — no every-frame grab, so the
-        // Super key doesn't latch during workspace switches (Wayland xkb sticky-modifier).
-        if resp.clicked() || palette_open {
+        // Focus only on click, or while the palette is open and the field does not already
+        // have focus — no every-frame grab, so the Super key doesn't latch during workspace
+        // switches (Wayland xkb sticky-modifier). Skipping redundant requests while the field
+        // is already focused cuts Wayland focus assertions that can latch Super.
+        if resp.clicked() || (palette_open && !resp.has_focus()) {
             ui.memory_mut(|m| m.request_focus(resp.id));
         }
         // Scope drop-down: shown when narrowing the list, i.e. text present and no commands matched.
