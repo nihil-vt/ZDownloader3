@@ -1413,6 +1413,10 @@ pub struct App {
     palette_focus_right: bool,
     /// The right pane's current pick (-1: none).
     palette_hover_option: i32,
+    /// How many times each palette command has been fired (breadcrumb label → count).
+    palette_freq: HashMap<String, u32>,
+    /// When each palette command was last fired (breadcrumb label → instant).
+    palette_last_used: HashMap<String, Instant>,
     /// The column layout last seen, to notice changes that need saving.
     last_layout: Option<list::Layout>,
     /// Main download queue (0), synchronization queue (1).
@@ -1891,6 +1895,8 @@ impl App {
             palette_choice: None,
             palette_focus_right: false,
             palette_hover_option: -1,
+            palette_freq: HashMap::new(),
+            palette_last_used: HashMap::new(),
             move_rename_for: None,
             move_many_for: Vec::new(),
             list_view: view,
@@ -10867,6 +10873,17 @@ impl App {
                             &count,
                             crate::winui::MUTED(),
                         );
+                    } else if let Some(idx) = row.entry
+                        && let Some(hint) = self.palette_hint(idx)
+                    {
+                        let hw = crate::winui::text_width(&p, hint);
+                        crate::winui::text(
+                            &p,
+                            rc.right() - 8.0 - hw,
+                            rc.top() + 17.0,
+                            hint,
+                            crate::winui::MUTED(),
+                        );
                     }
                     if hovered {
                         self.palette_current = i as i32;
@@ -10917,6 +10934,16 @@ impl App {
                         text,
                         crate::winui::LIGHT_TEXT(),
                     );
+                    if let Some(hint) = self.palette_hint(*idx) {
+                        let hw = crate::winui::text_width(&p, hint);
+                        crate::winui::text(
+                            &p,
+                            rc.right() - 8.0 - hw,
+                            rc.top() + 17.0,
+                            hint,
+                            crate::winui::MUTED(),
+                        );
+                    }
                     if hovered {
                         self.palette_hover_option = j as i32;
                     }
@@ -11013,8 +11040,12 @@ impl App {
     /// Fire the command at `idx` in `palette_matches()`.
     fn palette_fire_idx(&mut self, idx: usize) {
         let entries = self.palette_matches();
-        if let Some((_, cmd, _)) = entries.get(idx) {
+        if let Some((label, cmd, _)) = entries.get(idx) {
             self.palette_choice = Some(*cmd);
+            // Frecency: count uses and refresh last-used so recently/frequently used
+            // commands sort above equals in the palette.
+            *self.palette_freq.entry(label.clone()).or_default() += 1;
+            self.palette_last_used.insert(label.clone(), Instant::now());
             self.tb_search.clear();
             self.palette_current = -1;
             self.palette_focus_right = false;
@@ -11095,8 +11126,17 @@ impl App {
                 (score > 0).then_some((score, (label, cmd)))
             })
             .collect();
-        // Prefix matches first, subsequence last; tie-break by label.
-        scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.0.cmp(&b.1.0)));
+        // Prefix matches first, subsequence last; tie-break by frecency, then label.
+        let now = Instant::now();
+        scored.sort_by(|a, b| {
+            b.0.cmp(&a.0) // score desc
+                .then_with(|| {
+                    let fa = self.palette_frecency(&a.1.0, now);
+                    let fb = self.palette_frecency(&b.1.0, now);
+                    fb.cmp(&fa) // frecency desc
+                })
+                .then_with(|| a.1.0.cmp(&b.1.0)) // label asc
+        });
         scored
             .into_iter()
             .map(|(_, e)| e)
@@ -11105,6 +11145,16 @@ impl App {
                 (label, cmd, plain)
             })
             .collect::<Vec<_>>()
+    }
+
+    /// Frecency boost for a palette command label: usage count (capped) plus a recency bonus.
+    fn palette_frecency(&self, label: &str, now: Instant) -> u32 {
+        let count = self.palette_freq.get(label).copied().unwrap_or(0).min(50);
+        let recent = self
+            .palette_last_used
+            .get(label)
+            .is_some_and(|t| now.duration_since(*t) < Duration::from_secs(60));
+        count * 2 + if recent { 10 } else { 0 }
     }
 
     fn palette_fire(&mut self) {
