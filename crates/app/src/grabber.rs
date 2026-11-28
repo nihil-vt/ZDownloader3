@@ -212,7 +212,7 @@ pub struct Package {
 pub struct Link {
     pub found: Imported,
     url: Url,
-    pkg: usize,
+    pub(crate) pkg: usize,
     pub name: String,
     pub size: Option<u64>,
     pub state: LinkState,
@@ -301,9 +301,9 @@ pub struct Picked {
     pub links: Vec<(Imported, String, Option<u64>)>,
 }
 
-/// What a row of the list is.
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Row {
+/// A row in the grabber list: a package header, or one of its links.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Row {
     Pkg(usize),
     Link(usize),
 }
@@ -363,6 +363,8 @@ pub struct Grabber {
 
     /// One of that box's text boxes had the keys (last frame).
     editing: bool,
+    /// The row last right-clicked: a package or a link, and where (window points). Taken on read.
+    context: Option<(Row, Pos2)>,
     /// Each package's place in `packages`, by its origin's key: a long list's links found theirs
     /// by going over every package (#1063).
     origins: std::collections::HashMap<Origin, usize>,
@@ -396,6 +398,7 @@ impl Grabber {
             delete_default,
             current: 0,
             editing: false,
+            context: None,
             origins: Default::default(),
             categories: crate::model::categories_changed(),
             packagizer: Vec::new(),
@@ -986,6 +989,11 @@ impl Grabber {
             .collect()
     }
 
+    /// The row last right-clicked: a package or a link, and where (window points). Taken on read.
+    pub(crate) fn grabber_context(&mut self) -> Option<(Row, Pos2)> {
+        self.context.take()
+    }
+
     /// `Done((start, packages))`: Start (`true`) or Add to queue (`false`) with the ticked
     /// links of each package.
     pub(crate) fn body(&mut self, ui: &mut Ui, o: Pos2) -> Outcome<bool> {
@@ -1445,6 +1453,10 @@ impl Grabber {
             (ev, st)
         };
         let (ev, st) = ev;
+        // Right-click context: which row, where (window points).
+        if let Some((idx, at)) = ev.context {
+            self.context = Some((rows[idx], at));
+        }
         self.rows = st;
         if let Some(k) = ev.space.or(ev.double_clicked) {
             match rows[k] {

@@ -437,6 +437,30 @@ pub(crate) enum Cmd {
     Extract,
     /// Tasks → Link grabber… (#37): the window, empty (links pasted in) or as it is.
     LinkGrabber,
+    /// Link grabber context menu on a link: add it to the queue now.
+    GrabLinkStart(usize),
+    /// Link grabber context menu on a link: remove it.
+    GrabLinkRemove(usize),
+    /// Link grabber context menu on a link: copy its address to the clipboard.
+    GrabLinkCopyUrl(usize),
+    /// Link grabber context menu on a link: copy its name to the clipboard.
+    GrabLinkCopyName(usize),
+    /// Link grabber context menu on a link: open its package's folder.
+    GrabLinkOpenFolder(usize),
+    /// Link grabber context menu on a link: tick/untick it.
+    GrabLinkToggle(usize),
+    /// Link grabber context menu on a package: add its ticked links to the queue now.
+    GrabPkgStart(usize),
+    /// Link grabber context menu on a package: remove it and its links.
+    GrabPkgRemove(usize),
+    /// Link grabber context menu on a package: copy its name to the clipboard.
+    GrabPkgCopyName(usize),
+    /// Link grabber context menu on a package: open its folder.
+    GrabPkgOpenFolder(usize),
+    /// Link grabber context menu on a package: tick every link in it.
+    GrabPkgCheckAll(usize),
+    /// Link grabber context menu on a package: untick every link in it.
+    GrabPkgUncheckAll(usize),
     /// Downloads → Find (Ctrl-F) / Find Next (F3).
     Find,
     FindNext,
@@ -935,6 +959,8 @@ enum Popup {
     DropTarget,
     /// Categories right-click: the node's view (None: the "Queues" root).
     Node(Option<View>),
+    /// Link grabber right-click on a row: a package or a link.
+    Grabber(crate::grabber::Row),
 }
 
 /// Hidden to the tray, the window's memory is given back 2 s after it hid (its last frames done),
@@ -7388,9 +7414,171 @@ impl App {
     /// `target`: the right-clicked download, if any. Stop, Resume, Remove and the queue
     /// commands act on every selected download (or the right-clicked one outside the
     /// selection); the others on one download.
+    /// Playlist pages found while adding grabber links open the video window one after another
+    /// (its list gives the checklist of entries and one quality for the batch).
+    fn open_grabbed_playlists(&mut self, playlists: Vec<crate::transfer::Imported>) {
+        for d in playlists {
+            let command = ipc::Command {
+                referer: d.referer.clone(),
+                cookies: d.cookies.clone(),
+                user_agent: d.user_agent.clone(),
+                private: d.private,
+                ..Default::default()
+            };
+            if self.video_dlg.is_none() {
+                self.video_dlg = Some(self.video_dialog(Some((&d.url, command))));
+            } else {
+                self.video_waiting.push_back((d.url, command));
+            }
+        }
+    }
+
+    /// Link grabber context-menu commands: act on the open grabber, not on downloads.
+    fn run_grabber(&mut self, cmd: Cmd, g: &mut crate::grabber::Grabber, ctx: &egui::Context) {
+        match cmd {
+            // ---- a link ---------------------------------------------------------------
+            Cmd::GrabLinkStart(i) => {
+                let picked = g
+                    .links
+                    .get(i)
+                    .and_then(|l| {
+                        let pk = g.packages.get(l.pkg)?;
+                        Some(vec![crate::grabber::Picked {
+                            name: l.name.clone(),
+                            folder: PathBuf::from(pk.folder.trim()),
+                            password: Some(pk.password.clone()).filter(|s| !s.is_empty()),
+                            extract: pk.extract,
+                            delete: pk.extract && pk.delete,
+                            links: vec![(l.found.clone(), l.name.clone(), l.size)],
+                        }])
+                    })
+                    .unwrap_or_default();
+                if !picked.is_empty() {
+                    let video = g.video_choice();
+                    let playlists = self.add_grabbed(true, picked, Some(video));
+                    self.open_grabbed_playlists(playlists);
+                }
+            }
+            Cmd::GrabLinkRemove(i) if i < g.links.len() => {
+                g.links.remove(i);
+            }
+            Cmd::GrabLinkCopyUrl(i) => {
+                if let Some(l) = g.links.get(i) {
+                    ctx.copy_text(l.found.url.clone());
+                }
+            }
+            Cmd::GrabLinkCopyName(i) => {
+                if let Some(l) = g.links.get(i) {
+                    ctx.copy_text(l.name.clone());
+                }
+            }
+            Cmd::GrabLinkOpenFolder(i) => {
+                if let Some(l) = g.links.get(i)
+                    && let Some(pk) = g.packages.get(l.pkg)
+                {
+                    let dir = std::path::PathBuf::from(pk.folder.trim());
+                    let _ = std::fs::create_dir_all(&dir);
+                    crate::launch::open(dir);
+                }
+            }
+            Cmd::GrabLinkToggle(i) => {
+                if let Some(l) = g.links.get_mut(i) {
+                    l.on = !l.on;
+                }
+            }
+            // ---- a package ------------------------------------------------------------
+            Cmd::GrabPkgStart(i) => {
+                let picked = g
+                    .packages
+                    .get(i)
+                    .and_then(|pk| {
+                        let links = g
+                            .links
+                            .iter()
+                            .filter(|l| l.on && l.pkg == i)
+                            .map(|l| (l.found.clone(), l.name.clone(), l.size))
+                            .collect::<Vec<_>>();
+                        (!links.is_empty()).then(|| crate::grabber::Picked {
+                            name: pk.name.clone(),
+                            folder: PathBuf::from(pk.folder.trim()),
+                            password: Some(pk.password.clone()).filter(|s| !s.is_empty()),
+                            extract: pk.extract,
+                            delete: pk.extract && pk.delete,
+                            links,
+                        })
+                    })
+                    .into_iter()
+                    .collect::<Vec<_>>();
+                if !picked.is_empty() {
+                    let video = g.video_choice();
+                    let playlists = self.add_grabbed(true, picked, Some(video));
+                    self.open_grabbed_playlists(playlists);
+                }
+            }
+            Cmd::GrabPkgRemove(i) if i < g.packages.len() => {
+                g.packages.remove(i);
+                // Drop the package's links.
+                g.links.retain(|l| l.pkg != i);
+                // Reindex remaining links' package indices.
+                for l in g.links.iter_mut() {
+                    if l.pkg > i {
+                        l.pkg -= 1;
+                    }
+                }
+            }
+            Cmd::GrabPkgCopyName(i) => {
+                if let Some(pk) = g.packages.get(i) {
+                    ctx.copy_text(pk.name.clone());
+                }
+            }
+            Cmd::GrabPkgOpenFolder(i) => {
+                if let Some(pk) = g.packages.get(i) {
+                    let dir = std::path::PathBuf::from(pk.folder.trim());
+                    let _ = std::fs::create_dir_all(&dir);
+                    crate::launch::open(dir);
+                }
+            }
+            Cmd::GrabPkgCheckAll(i) if i < g.packages.len() => {
+                for l in g.links.iter_mut().filter(|l| l.pkg == i) {
+                    l.on = true;
+                }
+            }
+            Cmd::GrabPkgUncheckAll(i) if i < g.packages.len() => {
+                for l in g.links.iter_mut().filter(|l| l.pkg == i) {
+                    l.on = false;
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn run(&mut self, cmd: Cmd, target: Option<u64>, ctx: &egui::Context) {
         // The log a crash report quotes: what was asked for (commands carry no addresses).
         tracing::info!("command {cmd:?}");
+        // Link grabber context-menu commands act on the open grabber, not on downloads.
+        if self.grabber.is_some()
+            && matches!(
+                cmd,
+                Cmd::GrabLinkStart(..)
+                    | Cmd::GrabLinkRemove(..)
+                    | Cmd::GrabLinkCopyUrl(..)
+                    | Cmd::GrabLinkCopyName(..)
+                    | Cmd::GrabLinkOpenFolder(..)
+                    | Cmd::GrabLinkToggle(..)
+                    | Cmd::GrabPkgStart(..)
+                    | Cmd::GrabPkgRemove(..)
+                    | Cmd::GrabPkgCopyName(..)
+                    | Cmd::GrabPkgOpenFolder(..)
+                    | Cmd::GrabPkgCheckAll(..)
+                    | Cmd::GrabPkgUncheckAll(..)
+            )
+        {
+            if let Some(mut g) = self.grabber.take() {
+                self.run_grabber(cmd, &mut g, ctx);
+                self.grabber = Some(g);
+            }
+            return;
+        }
         let many = self.targets(target);
         let target = target.or(self.selection.one());
         let dest = target
@@ -7851,6 +8039,18 @@ impl App {
                 let ids = self.shown_ids();
                 self.selection.apply(crate::selection::Pick::All, &ids);
             }
+            Cmd::GrabLinkStart(_)
+            | Cmd::GrabLinkRemove(_)
+            | Cmd::GrabLinkCopyUrl(_)
+            | Cmd::GrabLinkCopyName(_)
+            | Cmd::GrabLinkOpenFolder(_)
+            | Cmd::GrabLinkToggle(_)
+            | Cmd::GrabPkgStart(_)
+            | Cmd::GrabPkgRemove(_)
+            | Cmd::GrabPkgCopyName(_)
+            | Cmd::GrabPkgOpenFolder(_)
+            | Cmd::GrabPkgCheckAll(_)
+            | Cmd::GrabPkgUncheckAll(_) => {} // handled above while the grabber is open
             Cmd::None => {}
         }
     }
@@ -8852,6 +9052,64 @@ impl App {
                 None,
             ),
             Popup::Node(node) => (self.node_entries(node), None),
+            Popup::Grabber(target) => {
+                use crate::grabber::Row;
+                let entries = match target {
+                    Row::Pkg(n) => {
+                        if !self
+                            .grabber
+                            .as_ref()
+                            .is_some_and(|g| g.packages.get(n).is_some())
+                        {
+                            return (Vec::new(), None);
+                        }
+                        let any = self
+                            .grabber
+                            .as_ref()
+                            .is_some_and(|g| g.links.iter().any(|l| l.pkg == n));
+                        let ticked = self
+                            .grabber
+                            .as_ref()
+                            .is_some_and(|g| g.links.iter().any(|l| l.pkg == n && l.on));
+                        vec![
+                            MenuEntry::Item("&Start package", Cmd::GrabPkgStart(n), ticked, false),
+                            MenuEntry::Item("&Check all", Cmd::GrabPkgCheckAll(n), any, false),
+                            MenuEntry::Item("&Uncheck all", Cmd::GrabPkgUncheckAll(n), any, false),
+                            MenuEntry::Sep,
+                            MenuEntry::Item("Copy &name", Cmd::GrabPkgCopyName(n), true, false),
+                            MenuEntry::Item("Open &folder", Cmd::GrabPkgOpenFolder(n), true, false),
+                            MenuEntry::Sep,
+                            MenuEntry::Item("&Remove package", Cmd::GrabPkgRemove(n), true, false),
+                        ]
+                    }
+                    Row::Link(i) => {
+                        let Some(l) = self.grabber.as_ref().and_then(|g| g.links.get(i)) else {
+                            return (Vec::new(), None);
+                        };
+                        vec![
+                            MenuEntry::Item("&Start", Cmd::GrabLinkStart(i), true, false),
+                            MenuEntry::Item(
+                                if l.on { "&Uncheck" } else { "&Check" },
+                                Cmd::GrabLinkToggle(i),
+                                true,
+                                l.on,
+                            ),
+                            MenuEntry::Sep,
+                            MenuEntry::Item("Copy &URL", Cmd::GrabLinkCopyUrl(i), true, false),
+                            MenuEntry::Item("Copy &name", Cmd::GrabLinkCopyName(i), true, false),
+                            MenuEntry::Item(
+                                "Open &folder",
+                                Cmd::GrabLinkOpenFolder(i),
+                                true,
+                                false,
+                            ),
+                            MenuEntry::Sep,
+                            MenuEntry::Item("&Remove", Cmd::GrabLinkRemove(i), true, false),
+                        ]
+                    }
+                };
+                (entries, None)
+            }
             Popup::DropTarget => (
                 vec![
                     MenuEntry::Item("Show zDownloader³", Cmd::ShowMain, true, false),
@@ -9548,6 +9806,8 @@ impl App {
                 ctx.request_repaint_after(std::time::Duration::from_millis(250));
             }
             let outcome = grabber.body(ui, pos2(gx, pane.min.y + 2.0));
+            // Link grabber right-click: capture now, open after the `grabber` borrow ends below.
+            let context = grabber.grabber_context();
             match outcome {
                 Outcome::Done(start) => {
                     let picked = grabber.picked();
@@ -9555,29 +9815,19 @@ impl App {
                     self.grabber = None;
                     let playlists = self.add_grabbed(start, picked, Some(video));
                     self.tab = MainTab::Downloads;
-                    // Playlist pages open the video window one after another (its list gives
-                    // the checklist of entries and one quality for the batch): nothing of a
-                    // playlist is queued by the grab.
-                    for d in playlists {
-                        let command = ipc::Command {
-                            referer: d.referer.clone(),
-                            cookies: d.cookies.clone(),
-                            user_agent: d.user_agent.clone(),
-                            private: d.private,
-                            ..Default::default()
-                        };
-                        if self.video_dlg.is_none() {
-                            self.video_dlg = Some(self.video_dialog(Some((&d.url, command))));
-                        } else {
-                            self.video_waiting.push_back((d.url, command));
-                        }
-                    }
+                    self.open_grabbed_playlists(playlists);
                 }
                 Outcome::Closed => {
                     self.grabber = None;
                     self.tab = MainTab::Downloads;
                 }
                 Outcome::Open => {}
+            }
+            // The `grabber` borrow ended at its last use above; opening the popup mutates `self`.
+            if self.grabber.is_some()
+                && let Some((target, at)) = context
+            {
+                self.open_popup_asked(Popup::Grabber(target), at, &ctx);
             }
             // The grabber's own dock: same toggles as the downloads dock, different data.
             if dock_h > 0.0
