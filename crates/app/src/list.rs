@@ -176,39 +176,52 @@ pub fn filter_values(col: usize) -> Option<&'static [&'static str]> {
     }
 }
 
-/// The value a row has for a value-list column.
-fn row_value(row: &Row, col: usize) -> &str {
-    match col {
-        1 if row.queued => "In a queue",
-        1 => "Not in a queue",
-        3 => row.status_group,
-        c => &row.cells[c],
-    }
-}
-
 /// Does the row pass every column filter? A hidden column's filter is kept but doesn't filter
 /// (nothing on screen would say why rows are missing).
+#[cfg(test)]
 pub fn matches(st: &ListState, row: &Row) -> bool {
+    matches_parts(st, row.status_group, row.queued, |c| row.cells[c].clone())
+}
+
+/// The same filter over an item before its full row is built. `cell` is called only for columns
+/// the needle or a text filter actually reads, so an unfiltered list builds no row strings.
+pub fn matches_parts(
+    st: &ListState,
+    status_group: &str,
+    queued: bool,
+    mut cell: impl FnMut(usize) -> String,
+) -> bool {
     if let Some(n) = st.needle.as_ref() {
         let lo = n.text.to_lowercase();
-        let any = |c: usize| row.cells[c].to_lowercase().contains(&lo);
-        if match n.column {
+        let mut any = |c: usize| cell(c).to_lowercase().contains(&lo);
+        let passes = match n.column {
             None => st
                 .visible
                 .iter()
                 .zip(st.order.iter())
                 .any(|(&v, &c)| v && any(c)),
             Some(c) => any(c),
-        } {
-        } else {
+        };
+        if !passes {
             return false;
         }
     }
     st.filters.iter().enumerate().all(|(c, f)| match f {
         _ if !st.visible[c] => true,
         None => true,
-        Some(Filter::Values(keep)) => keep.contains(&row_value(row, c)),
-        Some(Filter::Text(t)) => row.cells[c].to_lowercase().contains(&t.to_lowercase()),
+        Some(Filter::Values(keep)) => match c {
+            1 => keep.contains(&if queued {
+                "In a queue"
+            } else {
+                "Not in a queue"
+            }),
+            3 => keep.contains(&status_group),
+            _ => {
+                let text = cell(c);
+                keep.contains(&text.as_str())
+            }
+        },
+        Some(Filter::Text(t)) => cell(c).to_lowercase().contains(&t.to_lowercase()),
     })
 }
 
@@ -419,6 +432,7 @@ impl ListState {
     }
 }
 
+#[derive(Clone)]
 pub struct Row {
     /// What the Status filter sees: Downloading, Stopped, Waiting, Complete or Error.
     pub status_group: &'static str,
@@ -432,6 +446,49 @@ pub struct Row {
     /// The speed limit holding the download back (#1191), said by the Transfer rate cell's tip:
     /// the column is too narrow for it beside the speed.
     pub rate_tip: Option<String>,
+}
+
+/// Rows the list paints. The download list implements this over its items so only the visible
+/// rows (and the small accessibility window) are turned into strings; tests and other callers
+/// can pass a ready-made slice.
+pub trait RowSource {
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    fn row(&self, idx: usize) -> Option<Row>;
+    fn file_name(&self, idx: usize) -> Option<&str>;
+    fn cell_text(&self, idx: usize, col: usize) -> Option<String> {
+        self.row(idx).map(|row| row.cells[col].clone())
+    }
+}
+
+impl RowSource for [Row] {
+    fn len(&self) -> usize {
+        <[Row]>::len(self)
+    }
+
+    fn row(&self, idx: usize) -> Option<Row> {
+        self.get(idx).cloned()
+    }
+
+    fn file_name(&self, idx: usize) -> Option<&str> {
+        self.get(idx).map(|row| row.cells[0].as_str())
+    }
+}
+
+impl RowSource for Vec<Row> {
+    fn len(&self) -> usize {
+        Vec::len(self)
+    }
+
+    fn row(&self, idx: usize) -> Option<Row> {
+        self.get(idx).cloned()
+    }
+
+    fn file_name(&self, idx: usize) -> Option<&str> {
+        self.get(idx).map(|row| row.cells[0].as_str())
+    }
 }
 
 #[derive(Default)]
@@ -470,7 +527,7 @@ pub struct ListResponse {
 fn keyboard(
     ui: &Ui,
     st: &mut ListState,
-    rows: &[Row],
+    rows: &dyn RowSource,
     focus: Option<usize>,
     client_h: f32,
     out: &mut ListResponse,
@@ -571,10 +628,10 @@ fn keyboard(
         } else {
             (st.typed.clone(), focus.unwrap_or(0))
         };
-        if let Some(i) = (0..n)
-            .map(|k| (from + k) % n)
-            .find(|i| rows[*i].cells[0].to_lowercase().starts_with(&prefix))
-        {
+        if let Some(i) = (0..n).map(|k| (from + k) % n).find(|i| {
+            rows.file_name(*i)
+                .is_some_and(|name| name.to_lowercase().starts_with(&prefix))
+        }) {
             out.pick = Some(Pick::Only(i));
             st.scroll_to = Some(i);
         }
@@ -595,7 +652,7 @@ pub fn show(
     ui: &mut Ui,
     outer: Rect,
     st: &mut ListState,
-    rows: &[Row],
+    rows: &dyn RowSource,
     selected: &[bool],
     focus: Option<usize>,
     icons: &mut ShellIcons,
@@ -1023,8 +1080,8 @@ pub fn show(
     };
     let expose_out_of_view = |range: std::ops::Range<usize>| {
         for idx in range {
-            if let Some(row) = rows.get(idx) {
-                expose_row(idx, row, selected.get(idx).copied().unwrap_or(false));
+            if let Some(row) = rows.row(idx) {
+                expose_row(idx, &row, selected.get(idx).copied().unwrap_or(false));
             }
         }
     };
@@ -1032,9 +1089,9 @@ pub fn show(
     for k in 0..visible {
         let idx = first + k;
         let top = body_top + k as f32 * row_h() - offset;
-        if let Some(row) = rows.get(idx) {
+        if let Some(row) = rows.row(idx) {
             let picked = selected.get(idx).copied().unwrap_or(false);
-            expose_row(idx, row, picked);
+            expose_row(idx, &row, picked);
             let sel = picked && st.focused;
             // The focused row's dotted outline only once the keyboard is in use, as every
             // control's focus (winui::keyboard_in_use).
@@ -1393,14 +1450,14 @@ pub fn show(
 /// an English window, a Latin one left to right in an Arabic window), a date left to right. The
 /// cut happens inside the isolate, so the "..." ends the name.
 /// The width that shows column `col`'s title and every cell whole (its icon, its padding).
-fn fit_width(p: &egui::Painter, font: &egui::FontId, col: usize, rows: &[Row]) -> f32 {
+fn fit_width(p: &egui::Painter, font: &egui::FontId, col: usize, rows: &dyn RowSource) -> f32 {
     let measure = |s: &str| winui::text_width_font(p, font.clone(), s);
     // The title, with room for the sort arrow and the filter funnel.
     let title = measure(crate::i18n::tc("column", TITLES[col])) + 6.0 + 24.0;
     let lead = if col == 0 { 22.0 } else { 6.0 };
-    let cells = rows
-        .iter()
-        .map(|r| lead + measure(&cell_text(col, crate::i18n::t(&r.cells[col]))) + 8.0)
+    let cells = (0..rows.len())
+        .filter_map(|idx| rows.cell_text(idx, col))
+        .map(|text| lead + measure(&cell_text(col, crate::i18n::t(&text))) + 8.0)
         .fold(0.0, f32::max);
     match col {
         // The queue icon and the source chip have their own sizes.
@@ -2058,6 +2115,77 @@ mod tests {
         );
         assert_eq!(st.widths[SOURCE], 62.0, "the saved widths stay");
         assert_eq!(st.widths[ADDED], 145.0);
+    }
+
+    /// A large list is virtualized: turning the viewport's rows into strings must not walk the
+    /// whole list. This counts the row source's materializations with 10,000 rows.
+    #[test]
+    fn a_large_list_builds_only_visible_rows() {
+        use crate::chrome::{IconKey, ShellIcons};
+        struct CountingRows {
+            len: usize,
+            calls: std::cell::Cell<usize>,
+        }
+        impl RowSource for CountingRows {
+            fn len(&self) -> usize {
+                self.len
+            }
+            fn row(&self, _idx: usize) -> Option<Row> {
+                self.calls.set(self.calls.get() + 1);
+                Some(Row {
+                    status_group: "Complete",
+                    icon: IconKey::Silk("page_white"),
+                    queued: false,
+                    cells: std::array::from_fn(|c| {
+                        if c == 0 {
+                            "file.zip".to_owned()
+                        } else {
+                            String::new()
+                        }
+                    }),
+                    status_whole: None,
+                    rate_tip: None,
+                })
+            }
+            fn file_name(&self, _idx: usize) -> Option<&str> {
+                None
+            }
+        }
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        let rows = CountingRows {
+            len: 10_000,
+            calls: std::cell::Cell::new(0),
+        };
+        let selected = vec![false; rows.len()];
+        let mut st = ListState::default();
+        let mut icons = ShellIcons;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 400.0))),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let outer = Rect::from_min_size(pos2(10.0, 10.0), egui::vec2(860.0, 300.0));
+            show(
+                ui,
+                outer,
+                &mut st,
+                &rows,
+                &selected,
+                None,
+                &mut icons,
+                &|_| String::new(),
+            );
+        });
+        out.textures_delta.clear();
+        assert!(rows.calls.get() > 0, "the visible rows were built");
+        assert!(
+            rows.calls.get() <= 25,
+            "10,000 rows became {} materialized rows",
+            rows.calls.get()
+        );
     }
 
     /// #1190: the download list and its rows take a screen reader's focus (a row's focus selects

@@ -1687,6 +1687,28 @@ fn sort_key(it: &Item, col: usize, queued: bool) -> (f64, String) {
     }
 }
 
+/// The speed limit holding a running download back (#1191), shared by the list's on-demand row
+/// builder and the places that ask for one directly.
+fn binding_limit(
+    it: &Item,
+    running: usize,
+    helper_own: &HashMap<u64, Option<u64>>,
+    settings: &Settings,
+    global_cap: Option<u64>,
+) -> Option<model::Limit> {
+    let live = it.live.as_ref()?;
+    let one = if live.dl.is_helper() {
+        helper_own
+            .get(&it.id)
+            .copied()
+            .unwrap_or(it.own_limit)
+            .or(settings.speed_limit())
+    } else {
+        live.dl.speed_limit()
+    };
+    model::Limit::binding(one, global_cap, running)
+}
+
 /// Silk icons standing in for IDM's XP-era category icons.
 /// A theme's icon set may replace them (`crate::themeicons`).
 fn category_icon(c: Category) -> IconKey {
@@ -2316,68 +2338,110 @@ impl App {
     /// The list's rows as drawn: the view's downloads in the list's order that pass the column
     /// filters (Find, Select all and scrolling count these, so they match what is shown).
     fn shown_ids(&self) -> Vec<u64> {
-        if self.list.filters.iter().all(Option::is_none) {
+        if self.list.filters.iter().all(Option::is_none) && self.list.needle.is_none() {
             return self.view_ids();
         }
-        self.list_rows().0
+        self.shown_indices()
+            .iter()
+            .map(|&idx| self.items[idx].id)
+            .collect()
     }
 
-    /// The rows the list draws ([`Self::shown_ids`]) with their cells.
-    fn list_rows(&self) -> (Vec<u64>, Vec<list::Row>) {
-        let queued: std::collections::HashSet<u64> = self
+    /// The filtered downloads, before their display rows are built. Only columns a needle or
+    /// text filter reads are turned into strings; an unfiltered list builds none.
+    fn shown_indices(&self) -> Vec<usize> {
+        if self.list.filters.iter().all(Option::is_none) && self.list.needle.is_none() {
+            return self.view_indices();
+        }
+        let builder = self.row_builder();
+        self.view_indices()
+            .into_iter()
+            .filter(|&idx| {
+                let it = &self.items[idx];
+                list::matches_parts(
+                    &self.list,
+                    builder.status_group(it),
+                    builder.queued.contains(&it.id),
+                    |c| builder.cell(it, c),
+                )
+            })
+            .collect()
+    }
+
+    /// The shared facts for on-demand list rows: queue membership and the running count are
+    /// worked out once per frame, not once per row.
+    fn row_builder(&self) -> RowBuilder<'_> {
+        let queued = self
             .queues
             .iter()
             .flat_map(|q| q.items.iter().copied())
             .collect();
-        let running = self.running();
-        self.view_items()
-            .into_iter()
-            .map(|it| (it.id, self.row(it, &queued, running)))
-            .filter(|(_, r)| list::matches(&self.list, r))
-            .unzip()
+        RowBuilder {
+            extracts: &self.extracts,
+            helper_own: &self.helper_own,
+            settings: &self.settings,
+            global_cap: self.global_cap,
+            queued,
+            running: self.running(),
+        }
+    }
+}
+
+/// The shared facts for on-demand list rows. Filtering reads only the cells it needs;
+/// painting asks for a whole row only inside the visible window.
+struct RowBuilder<'a> {
+    extracts: &'a crate::extractq::Extracts,
+    helper_own: &'a HashMap<u64, Option<u64>>,
+    settings: &'a Settings,
+    global_cap: Option<u64>,
+    queued: std::collections::HashSet<u64>,
+    running: usize,
+}
+
+impl RowBuilder<'_> {
+    fn receiving(&self, it: &Item) -> bool {
+        // Every byte in (#736): no rate, as once it is complete.
+        it.live.is_some() && !it.past_last_byte()
     }
 
-    /// One download's row in the list.
-    /// `queued`: the downloads in a queue (worked out once for all the rows).
-    fn row(&self, it: &Item, queued: &std::collections::HashSet<u64>, running: usize) -> list::Row {
-        // Every byte in (#736): no rate, as once it is complete.
-        let receiving = it.live.is_some() && !it.past_last_byte();
-        list::Row {
-            status_group: match it.status {
-                // i18n: a download's status (state it is in, not a command): being downloaded now
-                Status::Downloading => "Downloading",
-                // i18n: a download's status (state it is in, not a command): stopped by the user
-                Status::Stopped => "Stopped",
-                // i18n: a download's status (state it is in, not a command): waiting in a queue for its turn
-                Status::Queued => "Waiting",
-                // i18n: a download's status (state it is in, not a command): finished, the whole file is there
-                Status::Complete => "Complete",
-                // i18n: a download's status (state it is in, not a command): it failed
-                Status::Error => "Error",
-            },
-            icon: file_icon(&it.file_name),
-            queued: queued.contains(&it.id),
-            cells: [
-                it.file_name.clone(),
-                String::new(),
-                it.size.map_or(String::new(), model::size_list),
+    fn status_group(&self, it: &Item) -> &'static str {
+        match it.status {
+            // i18n: a download's status (state it is in, not a command): being downloaded now
+            Status::Downloading => "Downloading",
+            // i18n: a download's status (state it is in, not a command): stopped by the user
+            Status::Stopped => "Stopped",
+            // i18n: a download's status (state it is in, not a command): waiting in a queue for its turn
+            Status::Queued => "Waiting",
+            // i18n: a download's status (state it is in, not a command): finished, the whole file is there
+            Status::Complete => "Complete",
+            // i18n: a download's status (state it is in, not a command): it failed
+            Status::Error => "Error",
+        }
+    }
+
+    fn cell(&self, it: &Item, col: usize) -> String {
+        let receiving = self.receiving(it);
+        match col {
+            0 => it.file_name.clone(),
+            1 => String::new(),
+            2 => it.size.map_or(String::new(), model::size_list),
+            3 => {
                 if self.extracts.extracting(it.id) {
                     // i18n: a download's status: its archive is being extracted (#37)
                     crate::i18n::t("Extracting...").to_owned()
                 } else {
                     it.status_text()
-                },
-                it.time_left(),
-                if receiving {
-                    model::rate(it.rate())
-                } else {
-                    String::new()
-                },
-                it.last_try
-                    .as_deref()
-                    .map_or(String::new(), model::date_text),
-                it.error.clone().unwrap_or_else(|| it.description.clone()),
-                it.added.as_deref().map_or(String::new(), model::date_text),
+                }
+            }
+            4 => it.time_left(),
+            5 if receiving => model::rate(it.rate()),
+            6 => it
+                .last_try
+                .as_deref()
+                .map_or(String::new(), model::date_text),
+            7 => it.error.clone().unwrap_or_else(|| it.description.clone()),
+            8 => it.added.as_deref().map_or(String::new(), model::date_text),
+            9 => {
                 // A torrent through a debrid account is a torrent too (#44).
                 if it.torrent.is_some() || it.remote.is_some() {
                     // i18n: where a download comes from: BitTorrent (shown on a small colored label)
@@ -2385,20 +2449,32 @@ impl App {
                 } else {
                     // i18n: where a download comes from: a web or FTP server (shown on a small colored label)
                     "Web".into()
-                },
-                // A torrent's own numbers (#357), in their slots' order (list::PEERS, RATIO, then
-                // UPLOAD, added last so saved layouts keep their meaning): the peers it has, what
-                // it gave back against what it took (as the General tab works it out), what it sends.
-                it.torrent
-                    .as_ref()
-                    .map_or(String::new(), |t| crate::i18n::integer(t.peers as u64)),
-                it.torrent.as_ref().map_or(String::new(), |t| {
-                    crate::torrents::share_ratio_text(t.uploaded, it.downloaded)
-                }),
-                it.torrent
-                    .as_ref()
-                    .map_or(String::new(), |t| model::rate(t.up_speed)),
-            ],
+                }
+            }
+            // A torrent's own numbers (#357), in their slots' order (list::PEERS, RATIO,
+            // then UPLOAD, added last so saved layouts keep their meaning).
+            10 => it
+                .torrent
+                .as_ref()
+                .map_or(String::new(), |t| crate::i18n::integer(t.peers as u64)),
+            11 => it.torrent.as_ref().map_or(String::new(), |t| {
+                crate::torrents::share_ratio_text(t.uploaded, it.downloaded)
+            }),
+            12 => it
+                .torrent
+                .as_ref()
+                .map_or(String::new(), |t| model::rate(t.up_speed)),
+            _ => String::new(),
+        }
+    }
+
+    fn row(&self, it: &Item) -> list::Row {
+        let receiving = self.receiving(it);
+        list::Row {
+            status_group: self.status_group(it),
+            icon: file_icon(&it.file_name),
+            queued: self.queued.contains(&it.id),
+            cells: std::array::from_fn(|c| self.cell(it, c)),
             // A short word and a percentage in the cell while checked or joined (#736): the
             // whole words in its tip and for a screen reader.
             status_whole: (!self.extracts.extracting(it.id))
@@ -2406,12 +2482,54 @@ impl App {
                 .flatten(),
             // The limit holding it back (#1191), in the Transfer rate cell's tip.
             rate_tip: receiving
-                .then(|| self.limit_of(it, running))
+                .then(|| {
+                    binding_limit(
+                        it,
+                        self.running,
+                        self.helper_own,
+                        self.settings,
+                        self.global_cap,
+                    )
+                })
                 .flatten()
                 .map(model::Limit::tip),
         }
     }
+}
 
+/// The list's row source: filtered downloads in display order, turned into rows only when
+/// the list asks for one (visible rows, accessibility reach, or a column auto-fit).
+struct DownloadRows<'a> {
+    items: &'a [Item],
+    indices: Vec<usize>,
+    builder: RowBuilder<'a>,
+}
+
+impl DownloadRows<'_> {
+    fn item(&self, idx: usize) -> Option<&Item> {
+        self.indices.get(idx).and_then(|&item| self.items.get(item))
+    }
+}
+
+impl list::RowSource for DownloadRows<'_> {
+    fn len(&self) -> usize {
+        self.indices.len()
+    }
+
+    fn row(&self, idx: usize) -> Option<list::Row> {
+        self.item(idx).map(|it| self.builder.row(it))
+    }
+
+    fn file_name(&self, idx: usize) -> Option<&str> {
+        self.item(idx).map(|it| it.file_name.as_str())
+    }
+
+    fn cell_text(&self, idx: usize, col: usize) -> Option<String> {
+        self.item(idx).map(|it| self.builder.cell(it, col))
+    }
+}
+
+impl App {
     /// How many downloads run now: the ones sharing the limit for all downloads together.
     fn running(&self) -> usize {
         self.items.iter().filter(|i| i.live.is_some()).count()
@@ -2422,13 +2540,13 @@ impl App {
     /// `helper_limits`), against the limit for all downloads together while that applies,
     /// shared by `running` downloads ([`Self::running`]).
     fn limit_of(&self, it: &Item, running: usize) -> Option<model::Limit> {
-        let live = it.live.as_ref()?;
-        let one = if live.dl.is_helper() {
-            self.helper_limits(it.id).0
-        } else {
-            live.dl.speed_limit()
-        };
-        model::Limit::binding(one, self.global_cap, running)
+        binding_limit(
+            it,
+            running,
+            &self.helper_own,
+            &self.settings,
+            self.global_cap,
+        )
     }
 
     /// The Speed Limiter's word for the status strip and the tray's tip (#1191), while either
@@ -2439,13 +2557,22 @@ impl App {
 
     /// The view's downloads in the list's order, before the column filters.
     fn view_ids(&self) -> Vec<u64> {
-        self.view_items().iter().map(|i| i.id).collect()
+        self.view_indices()
+            .iter()
+            .map(|&idx| self.items[idx].id)
+            .collect()
     }
 
-    /// [`Self::view_ids`]'s downloads themselves (each sort key worked out once, not at
-    /// every comparison).
-    fn view_items(&self) -> Vec<&Item> {
-        let shown = self.items.iter().filter(|i| self.in_view(self.view, i));
+    /// [`Self::view_ids`]'s indices into `items` (each sort key worked out once, not at every
+    /// comparison). Owned indices let the list's mutable state change without holding a borrow
+    /// of the whole app.
+    fn view_indices(&self) -> Vec<usize> {
+        let shown = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, i)| self.in_view(self.view, i))
+            .map(|(idx, _)| idx);
         let Some((col, asc)) = self.list.sort else {
             return shown.collect();
         };
@@ -2454,14 +2581,19 @@ impl App {
             .iter()
             .flat_map(|q| q.items.iter().copied())
             .collect();
-        let mut keyed: Vec<((f64, String), &Item)> = shown
-            .map(|i| (sort_key(i, col, queued.contains(&i.id)), i))
+        let mut keyed: Vec<((f64, String), usize)> = shown
+            .map(|idx| {
+                let i = &self.items[idx];
+                (sort_key(i, col, queued.contains(&i.id)), idx)
+            })
             .collect();
+        // shortcut: sorted views rebuild their keys each frame; revisit with a revision cache
+        // if 10k+ sorted lists show frame spikes in profiling.
         keyed.sort_by(|(ka, _), (kb, _)| {
             let ord = ka.0.total_cmp(&kb.0).then_with(|| ka.1.cmp(&kb.1));
             if asc { ord } else { ord.reverse() }
         });
-        keyed.into_iter().map(|(_, i)| i).collect()
+        keyed.into_iter().map(|(_, idx)| idx).collect()
     }
 
     /// Does `view` (a node of the Categories tree) hold this download?
@@ -9984,8 +10116,10 @@ impl App {
                 6.0
             };
 
-            // Download list.
-            let (ids, rows) = self.list_rows();
+            // Download list. Filter IDs first, then build display rows only for the rows the
+            // virtualized list actually paints (or exposes to accessibility).
+            let row_indices = self.shown_indices();
+            let ids: Vec<u64> = row_indices.iter().map(|&idx| self.items[idx].id).collect();
             self.selection.retain(&ids);
             let (selected, focus) = self.selection.rows(&ids);
             let outer = egui::Rect::from_min_max(
@@ -10000,17 +10134,35 @@ impl App {
             }
             // The Status cell's tip, the download's recent events: made for the row under the
             // pointer only (twelve dated lines for every row, every frame, before).
-            let items = &self.items;
+            let queued = self
+                .queues
+                .iter()
+                .flat_map(|q| q.items.iter().copied())
+                .collect();
+            let builder = RowBuilder {
+                extracts: &self.extracts,
+                helper_own: &self.helper_own,
+                settings: &self.settings,
+                global_cap: self.global_cap,
+                queued,
+                running: self.running(),
+            };
+            let source = DownloadRows {
+                items: &self.items,
+                indices: row_indices,
+                builder,
+            };
             let tip = |i: usize| {
-                ids.get(i)
-                    .and_then(|id| items.iter().find(|it| it.id == *id))
-                    .map_or(String::new(), |it| it.log_lines(12))
+                source
+                    .item(i)
+                    .map(|it| it.log_lines(12))
+                    .unwrap_or_default()
             };
             let r = list::show(
                 ui,
                 outer,
                 &mut self.list,
-                &rows,
+                &source,
                 &selected,
                 focus,
                 &mut self.icons,
@@ -11053,7 +11205,8 @@ impl App {
     }
 
     fn palette_render(&mut self, ui: &mut Ui, field: egui::Rect, _center_y: f32) {
-        let rows = self.palette_rows();
+        let entries = self.palette_matches();
+        let rows = Self::palette_rows_from(&entries);
         if rows.is_empty() {
             return;
         }
@@ -11131,7 +11284,7 @@ impl App {
                             crate::winui::MUTED(),
                         );
                     } else if let Some(idx) = row.entry
-                        && let Some(hint) = self.palette_hint(idx)
+                        && let Some(hint) = Self::palette_hint_from(&entries, idx)
                     {
                         let hw = crate::winui::text_width(&p, hint);
                         crate::winui::text(
@@ -11164,7 +11317,10 @@ impl App {
                 // Right pane: the selected group's commands, or the command's hint.
                 let rx = rect.left() + left_w + 4.0;
                 let rw = width - left_w - 8.0;
-                if let Some(hint) = sel.entry.and_then(|idx| self.palette_hint(idx)) {
+                if let Some(hint) = sel
+                    .entry
+                    .and_then(|idx| Self::palette_hint_from(&entries, idx))
+                {
                     crate::winui::text(
                         &p,
                         rx + 4.0,
@@ -11191,7 +11347,7 @@ impl App {
                         text,
                         crate::winui::LIGHT_TEXT(),
                     );
-                    if let Some(hint) = self.palette_hint(*idx) {
+                    if let Some(hint) = Self::palette_hint_from(&entries, *idx) {
                         let hw = crate::winui::text_width(&p, hint);
                         crate::winui::text(
                             &p,
@@ -11245,6 +11401,10 @@ impl App {
     /// Matches folded into rows: groups (prefix before the last ": ") and direct commands.
     fn palette_rows(&self) -> Vec<PaletteRow> {
         let entries = self.palette_matches();
+        Self::palette_rows_from(&entries)
+    }
+
+    fn palette_rows_from(entries: &[(String, Cmd, String)]) -> Vec<PaletteRow> {
         let mut rows: Vec<PaletteRow> = Vec::new();
         for (i, e) in entries.iter().enumerate() {
             let full = crate::chrome::plain(&e.0).0;
@@ -11288,9 +11448,8 @@ impl App {
             .unwrap_or_default()
     }
 
-    /// The hint of the command at `idx`, if it has one.
-    fn palette_hint(&self, idx: usize) -> Option<&'static str> {
-        let entries = self.palette_matches();
+    /// The hint of the command at `idx` in an already-built match list.
+    fn palette_hint_from(entries: &[(String, Cmd, String)], idx: usize) -> Option<&'static str> {
         entries.get(idx).and_then(|(_, cmd, _)| hint_str(cmd))
     }
 

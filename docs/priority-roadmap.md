@@ -34,7 +34,7 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `crates/app/src/*`, `crates/engine/src/*`, `crates/torrents/*`, remote/api.
 - Done: secrets never in logs/UI; redaction tests pass.
 
-### P1.3 Large-list perf pass
+### P1.3 Large-list perf pass — ✅ done
 - Scope: profile first; virtualize where needed; cut per-frame allocs in list/palette/dock; package collapse cheap.
 - Files: `list.rs`, `app.rs`, `grabber.rs`, `dock.rs`.
 - Done: smooth scroll/filter on large lists; no obvious frame spikes.
