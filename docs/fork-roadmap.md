@@ -55,8 +55,10 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 
 ## Upstream maintenance
 
-- 📋 Periodic upstream merge (every minor release): verify fork keeps compiling; fork-only files: `crates/app/assets/themes/jdownloader*`, `crates/app/assets/themes/jdownloader/icons/`, fork-added modules (`packagizer.rs`, `dock.rs`), `docs/fork-roadmap.md`, `NOTICE.md`
-- 📋 Mirror test: every upstream test still passes (fork commits `g` must not break existing tests)
+- ✅ Reviewed upstream-sync process: integration branch, recorded snapshot baseline, conflict decisions, PR evidence, maintainer/agent review and up-to-date PR checklist (`docs/upstream-merge.md`)
+- ✅ Real divergence inventory: fork-only/fork-heavy code, Linux-only removals, critical invariants and protecting tests (`docs/fork-divergence.md`)
+- ✅ Compiler-enumerated active Rust test-preservation guard with self-tests and reasoned exceptions; x86_64 CI runs it on the PR merge ref
+- 📋 Enable the `fork` branch ruleset in GitHub (one-time maintainer setup; exact settings and required checks are in `docs/upstream-merge.md`)
 
 ## Guardrails
 

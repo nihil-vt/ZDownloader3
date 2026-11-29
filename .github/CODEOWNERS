@@ -1,0 +1,4 @@
+# Review routing for every path. In solo-maintainer mode the author reviews before merge because
+# GitHub blocks self-approval; an agent may attach a report. If formal approvals are enabled later,
+# only an authorized GitHub account or trusted review App can satisfy a required CODEOWNER approval.
+* @nihil-vt

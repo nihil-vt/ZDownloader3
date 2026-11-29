@@ -13,6 +13,7 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 - **Download Overview speed meter**: a 60-second, auto-scaling line graph of combined download speed, sampled twice per second, with faint fill and grid; the text Speed/ETA values remain.
 - **Accessibility polish**: named search field and column chooser; command palette exposed as a dialog of named, selectable buttons with shortcut hints; dock panels expose groups, value summaries and named close buttons; the Linkgrabber package editor exposes its group and validation/bulk-edit status.
 - **Multi-mirror addresses**: File Properties → Mirrors… adds, removes, enables/disables and switches alternative URLs; the previous active URL stays in the list, mirrors persist with the download, and the engine uses the selected address.
+- **Upstream merge safety**: reviewed integration runbook, fork-divergence inventory, CODEOWNERS and PR checklist, machine-readable upstream baseline, compiler-enumerated active-Rust-test guard (including custom harness sources), and CI on GitHub pull-request merge refs.
 
 ### Changed
 - **Menu bar removed**: every command now lives behind a single toolbar **Menu** button + the search bar; `alt`+letter / `F10` mnemonics gone.

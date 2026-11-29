@@ -79,10 +79,11 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 
 ## P4 — Quality/health
 
-### P4.1 Upstream merge cadence/process
-- Scope: doc/process; fork-only file list; test gate (`cargo test`, clippy, fmt, i18n).
-- Files: `docs/fork-roadmap.md`, CONTRIBUTING/dev docs, CI.
-- Done: repeatable merge checklist.
+### P4.1 Upstream merge cadence/process — 🔄 in progress
+- Scope: reviewed PR-only upstream syncs; real divergence inventory; compiler-enumerated test-preservation on GitHub PR merge refs.
+- Files: `docs/upstream-merge.md`, `docs/fork-divergence.md`, `CONTRIBUTING.md`, `.github/`, `tools/dev/`.
+- Done: repeatable checklist, CODEOWNERS/PR template, baseline record and active-Rust-test guard are in-tree.
+- Remaining: maintainer enables the documented `fork` branch ruleset in GitHub; workflows cannot enable branch protection.
 
 ### P4.2 Error surfaces (retry/actionable reasons)
 - Scope: failed lookup/download/extract: clear reason + actions (retry/open/copy/log).

@@ -36,7 +36,7 @@ These are the checks CI runs; each works on a clean clone:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-python tools/i18n/extract.py      # then: git diff --exit-code i18n/en.tsv
+python tools/i18n/extract.py --check
 node tools/extension/test.mjs
 ```
 
@@ -55,6 +55,14 @@ Keep changes focused and match the code around them. A few rules hold everywhere
   this stage, so those modules are untested; Linux CI (`.github/workflows/ci.yml`) is the gate.
 - **Fix causes, not cases**, and keep producers and consumers of shared data (the download list,
   the browser extension's messages, the catalogs) in step.
+
+## Merging upstream
+
+`fork` is reviewed and merged through pull requests; do not push to it directly. Upstream syncs
+use an integration branch, the recorded snapshot baseline, and the checklist in
+[`docs/upstream-merge.md`](docs/upstream-merge.md). Review the fork-specific areas in
+[`docs/fork-divergence.md`](docs/fork-divergence.md), keep active tests, and wait for required CI
+checks and maintainer review before merging an up-to-date pull request.
 
 ## Translations
 

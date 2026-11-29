@@ -1,4 +1,4 @@
-> **This is the fork's roadmap.** It overrides the upstream Mister Download Manager roadmap below, which describes upstream's plans. zDownloader³'s own track: `docs/fork-roadmap.md`. Upstream changes worth adopting are reviewed before merge.
+> **This is the fork's roadmap.** It overrides the upstream Mister Download Manager roadmap below, which describes upstream's plans. zDownloader³'s own track: `docs/fork-roadmap.md`. Upstream changes worth adopting follow the reviewed integration process in `docs/upstream-merge.md` and the fork-divergence checklist before merge.
 
 # Roadmap
 
