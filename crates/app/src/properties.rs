@@ -7,7 +7,7 @@ use egui::{Pos2, Ui, vec2};
 
 use crate::chrome::{IconKey, ShellIcons};
 use crate::dialogs::{Outcome, window};
-use crate::model::{Item, Status};
+use crate::model::{Item, Mirror, Status};
 use crate::winui::{self, ButtonKind, LIGHT_BG, LIGHT_TEXT, r, text};
 
 /// What OK changes.
@@ -18,6 +18,8 @@ pub struct Changes {
     pub login: Option<(String, String)>,
     /// A new address for a download that isn't finished (Refresh download address).
     pub address: Option<url::Url>,
+    /// Alternative addresses, with the active address kept in `Item::url`.
+    pub mirrors: Vec<Mirror>,
     /// Move the file (finished) or its destination (not started) into this folder.
     pub move_to: Option<PathBuf>,
     /// "Through …" changed (#44): downloaded directly (true) or through the account again.
@@ -36,6 +38,9 @@ pub struct Properties {
     password: String,
     move_to: Option<PathBuf>,
     error: Option<String>,
+    /// Alternative addresses, edited in the Mirrors window.
+    mirrors: Vec<Mirror>,
+    mirror_editor: Option<MirrorEditor>,
     /// The debrid accounts (#44): "Through …" shows while one takes the address.
     route: crate::debrid::Route,
     direct: bool,
@@ -56,6 +61,8 @@ impl Properties {
             password,
             move_to: None,
             error: None,
+            mirrors: item.mirrors.clone(),
+            mirror_editor: None,
             route,
             direct: item.direct,
             files_requested: false,
@@ -95,6 +102,7 @@ impl Properties {
                     login: (!self.login.is_empty())
                         .then(|| (self.login.clone(), self.password.clone())),
                     address,
+                    mirrors: self.mirrors.clone(),
                     move_to: self.move_to.take(),
                     direct: (self.direct != item.direct).then_some(self.direct),
                 })
@@ -125,6 +133,17 @@ impl Properties {
         let p = ui.painter().clone();
         let complete = item.status == Status::Complete;
         let running = item.live.is_some();
+        if let Some(editor) = &mut self.mirror_editor {
+            match editor.show(ui.ctx()) {
+                Outcome::Done(()) => {
+                    self.mirrors = editor.mirrors.clone();
+                    self.address = editor.address.clone();
+                    self.mirror_editor = None;
+                }
+                Outcome::Closed => self.mirror_editor = None,
+                Outcome::Open => {}
+            }
+        }
         // The address can be replaced while the download isn't finished or running.
         let editable = !complete && !running;
         // A running video's stream changes (the next one, a new address): followed.
@@ -297,7 +316,7 @@ impl Properties {
         if address_editable {
             let edit = winui::edit_light(
                 ui,
-                r(o, col, 171.0, 467.0 - col, 23.0),
+                r(o, col, 171.0, 383.0 - col, 23.0),
                 &mut self.address,
                 true,
                 false,
@@ -306,7 +325,26 @@ impl Properties {
                 self.error = None;
             }
         } else {
-            readonly(ui, r(o, col, 171.0, 467.0 - col, 23.0), &self.address);
+            readonly(ui, r(o, col, 171.0, 383.0 - col, 23.0), &self.address);
+        }
+        if winui::button_light(
+            ui,
+            r(o, 393.0, 172.0, 73.0, 21.0),
+            "Mirrors…",
+            if address_editable {
+                ButtonKind::Normal
+            } else {
+                ButtonKind::Disabled
+            },
+            false,
+        )
+        .clicked()
+        {
+            self.mirror_editor = Some(MirrorEditor::new(
+                self.id,
+                self.mirrors.clone(),
+                self.address.clone(),
+            ));
         }
         text(
             &p,
@@ -506,6 +544,241 @@ impl Properties {
     }
 }
 
+/// Alternative-address editor opened from File Properties. Switching is deliberately an app
+/// operation: `Item::url` remains the engine's single source of truth and its resume state keeps
+/// following address changes through the existing Properties path.
+struct MirrorEditor {
+    id: u64,
+    mirrors: Vec<Mirror>,
+    address: String,
+    selected: usize,
+    add: String,
+    error: Option<String>,
+}
+
+impl MirrorEditor {
+    fn new(id: u64, mirrors: Vec<Mirror>, address: String) -> Self {
+        Self {
+            id,
+            mirrors,
+            address,
+            selected: 0,
+            add: String::new(),
+            error: None,
+        }
+    }
+
+    fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        window(
+            ctx,
+            &format!("download-mirrors-{}", self.id),
+            "Download Mirrors",
+            [520.0, 300.0],
+            false,
+            LIGHT_BG(),
+            |ui, o| self.body(ui, o),
+        )
+    }
+
+    fn body(&mut self, ui: &mut Ui, o: Pos2) -> Outcome<()> {
+        let p = ui.painter().clone();
+        let top = o.y + 12.0;
+        winui::fit(
+            ui,
+            &p,
+            o.x + 11.0,
+            top + 12.0,
+            crate::i18n::t(
+                "Alternative addresses for this download. Use switches the active address; the previous address stays in the list.",
+            ),
+            winui::MUTED(),
+            o.x + 509.0,
+            "mirrors-help",
+        );
+        text(
+            &p,
+            o.x + 11.0,
+            top + 40.0,
+            crate::i18n::t("Active address:"),
+            LIGHT_TEXT(),
+        );
+        readonly(ui, r(o, 11.0, top + 48.0, 498.0, 23.0), &self.address);
+        text(
+            &p,
+            o.x + 11.0,
+            top + 90.0,
+            crate::i18n::t("Mirror:"),
+            LIGHT_TEXT(),
+        );
+        let labels: Vec<String> = self
+            .mirrors
+            .iter()
+            .map(|mirror| mirror.url.to_string())
+            .collect();
+        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+        self.selected = self.selected.min(self.mirrors.len().saturating_sub(1));
+        if let Some(picked) = winui::combo_light(
+            ui,
+            r(o, 11.0, top + 98.0, 498.0, 21.0),
+            &labels,
+            self.selected,
+            !self.mirrors.is_empty(),
+            "download-mirror-choice",
+        ) {
+            self.selected = picked;
+            self.error = None;
+        }
+        if let Some(mirror) = self.mirrors.get_mut(self.selected) {
+            let mut enabled = mirror.enabled;
+            winui::checkbox_light(
+                ui,
+                o + vec2(11.0, top + 132.0),
+                &mut enabled,
+                "Enabled",
+                true,
+            );
+            mirror.enabled = enabled;
+        }
+        let can_use = !self.mirrors.is_empty();
+        if winui::button_light(
+            ui,
+            r(o, 300.0, top + 128.0, 90.0, 21.0),
+            "Use",
+            if can_use {
+                ButtonKind::Normal
+            } else {
+                ButtonKind::Disabled
+            },
+            false,
+        )
+        .clicked()
+        {
+            self.use_selected();
+        }
+        if winui::button_light(
+            ui,
+            r(o, 400.0, top + 128.0, 109.0, 21.0),
+            "Remove",
+            if can_use {
+                ButtonKind::Normal
+            } else {
+                ButtonKind::Disabled
+            },
+            false,
+        )
+        .clicked()
+        {
+            self.remove_selected();
+        }
+        text(
+            &p,
+            o.x + 11.0,
+            top + 174.0,
+            crate::i18n::t("Add mirror:"),
+            LIGHT_TEXT(),
+        );
+        let add = winui::edit_light(
+            ui,
+            r(o, 11.0, top + 182.0, 380.0, 23.0),
+            &mut self.add,
+            true,
+            false,
+        );
+        if add.changed() {
+            self.error = None;
+        }
+        if winui::button_light(
+            ui,
+            r(o, 401.0, top + 183.0, 108.0, 21.0),
+            "Add",
+            ButtonKind::Normal,
+            false,
+        )
+        .clicked()
+            || (add.has_focus() && winui::enter_pressed(ui))
+        {
+            self.add_mirror();
+        }
+        if let Some(error) = &self.error {
+            winui::fit(
+                ui,
+                &p,
+                o.x + 11.0,
+                top + 222.0,
+                error,
+                winui::ERROR(),
+                o.x + 509.0,
+                "mirrors-error",
+            );
+        }
+        let buttons = winui::buttons_light_right(
+            ui,
+            o,
+            509.0,
+            o.y + 268.0,
+            &[
+                (crate::i18n::mark("OK"), ButtonKind::Default),
+                (crate::i18n::mark("Cancel"), ButtonKind::Normal),
+            ],
+        );
+        if winui::escape_pressed(ui) {
+            Outcome::Closed
+        } else if buttons[0].clicked() || (!add.has_focus() && winui::enter_pressed(ui)) {
+            Outcome::Done(())
+        } else if buttons[1].clicked() {
+            Outcome::Closed
+        } else {
+            Outcome::Open
+        }
+    }
+
+    fn add_mirror(&mut self) {
+        let text = self.add.trim();
+        let Some(url) = url::Url::parse(text).ok().filter(mdm_engine::supported) else {
+            self.error =
+                Some(crate::i18n::t("The mirror must be an http(s) or ftp(s) address").into());
+            return;
+        };
+        if url.as_str() == self.address.trim() {
+            self.error = Some(crate::i18n::t("That is already the active address.").into());
+            return;
+        }
+        if self.mirrors.iter().any(|mirror| mirror.url == url) {
+            self.error = Some(crate::i18n::t("That mirror is already in the list.").into());
+            return;
+        }
+        self.mirrors.push(Mirror { url, enabled: true });
+        self.selected = self.mirrors.len() - 1;
+        self.add.clear();
+        self.error = None;
+    }
+
+    fn use_selected(&mut self) {
+        let Some(chosen) = self.mirrors.get(self.selected) else {
+            return;
+        };
+        let chosen = chosen.clone();
+        self.mirrors.remove(self.selected);
+        if let Ok(old) = url::Url::parse(self.address.trim()) {
+            self.mirrors.push(Mirror {
+                url: old,
+                enabled: true,
+            });
+        }
+        self.address = chosen.url.to_string();
+        self.selected = self.mirrors.len().saturating_sub(1);
+        self.error = None;
+    }
+
+    fn remove_selected(&mut self) {
+        if self.selected < self.mirrors.len() {
+            self.mirrors.remove(self.selected);
+            self.selected = self.selected.min(self.mirrors.len().saturating_sub(1));
+            self.error = None;
+        }
+    }
+}
+
 /// Windows' name for the file type ("BIN File", "Compressed (zipped) Folder").
 fn file_type(name: &str, ext: &str) -> String {
     #[cfg(windows)]
@@ -589,5 +862,93 @@ mod tests {
         let mut done = item("https://example.com/file.iso");
         done.status = Status::Complete;
         assert!(!props.address_editable(&done));
+    }
+
+    #[test]
+    fn mirrors_add_switch_and_remove_without_losing_the_old_address() {
+        let active = "https://example.com/file.iso";
+        let mirror = "https://mirror.example/file.iso";
+        let mut editor = MirrorEditor::new(1, Vec::new(), active.into());
+        editor.add = mirror.into();
+        editor.add_mirror();
+        assert_eq!(editor.mirrors.len(), 1);
+        assert_eq!(editor.mirrors[0].url.as_str(), mirror);
+        assert!(editor.mirrors[0].enabled);
+
+        editor.add = active.into();
+        editor.add_mirror();
+        assert!(editor.error.is_some());
+        editor.add = mirror.into();
+        editor.add_mirror();
+        assert!(editor.error.is_some());
+        assert_eq!(editor.mirrors.len(), 1);
+
+        editor.use_selected();
+        assert_eq!(editor.address, mirror);
+        assert_eq!(editor.mirrors.len(), 1);
+        assert_eq!(editor.mirrors[0].url.as_str(), active);
+        editor.remove_selected();
+        assert!(editor.mirrors.is_empty());
+    }
+
+    #[test]
+    fn mirrors_round_trip_with_the_download() {
+        let mut file = item("https://example.com/file.iso");
+        file.mirrors.push(Mirror {
+            url: url::Url::parse("https://mirror.example/file.iso").unwrap(),
+            enabled: false,
+        });
+        let props = Properties::new(&file, crate::debrid::Route::default());
+        assert_eq!(props.mirrors, file.mirrors);
+        let json = serde_json::to_string(&file).unwrap();
+        let back: Item = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.mirrors, file.mirrors);
+    }
+
+    #[test]
+    fn mirror_editor_renders_named_controls() {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        ctx.enable_accesskit();
+        let mut editor = MirrorEditor::new(
+            1,
+            vec![Mirror {
+                url: url::Url::parse("https://mirror.example/file.iso").unwrap(),
+                enabled: true,
+            }],
+            "https://example.com/file.iso".into(),
+        );
+        let mut last = None;
+        for _ in 0..2 {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(900.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut frame = ctx.run_ui(input, |ui| {
+                assert!(matches!(editor.show(ui.ctx()), Outcome::Open));
+            });
+            frame.textures_delta.clear();
+            last = Some(frame);
+        }
+        let out = last.expect("two frames");
+        let update = out
+            .platform_output
+            .accesskit_update
+            .expect("AccessKit is on");
+        let buttons = update
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.role() == egui::Role::Button)
+            .filter_map(|(_, node)| node.label())
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        assert!(buttons.contains(&"Use".to_owned()));
+        assert!(buttons.contains(&"Remove".to_owned()));
+        assert!(buttons.contains(&"Add".to_owned()));
     }
 }

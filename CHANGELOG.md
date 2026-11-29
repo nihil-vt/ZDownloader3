@@ -12,6 +12,7 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 - **Nightly/release CI**: Linux x86_64 and ARM64 `.deb`, AppImage, `.zsync` and symbols are built and smoke-tested by Release; the new Nightly workflow queues that pipeline on every `nightly` push and daily, keeping artifacts without publishing a release or uploading to stores.
 - **Download Overview speed meter**: a 60-second, auto-scaling line graph of combined download speed, sampled twice per second, with faint fill and grid; the text Speed/ETA values remain.
 - **Accessibility polish**: named search field and column chooser; command palette exposed as a dialog of named, selectable buttons with shortcut hints; dock panels expose groups, value summaries and named close buttons; the Linkgrabber package editor exposes its group and validation/bulk-edit status.
+- **Multi-mirror addresses**: File Properties → Mirrors… adds, removes, enables/disables and switches alternative URLs; the previous active URL stays in the list, mirrors persist with the download, and the engine uses the selected address.
 
 ### Changed
 - **Menu bar removed**: every command now lives behind a single toolbar **Menu** button + the search bar; `alt`+letter / `F10` mnemonics gone.

@@ -3363,6 +3363,7 @@ impl App {
                         referer: item.referer.clone(),
                         login: item.login.clone(),
                         address: Some(url),
+                        mirrors: item.mirrors.clone(),
                         move_to: None,
                         direct: None,
                     };
@@ -5011,6 +5012,7 @@ impl App {
         item.description = c.description;
         item.login = c.login;
         item.set_referer(c.referer);
+        item.mirrors = c.mirrors;
         let state = mdm_engine::state::state_path(&item.dest);
         let rerouted = c.direct.is_some();
         // "Through …" changed (#44): the next start goes the new way. The service's link is
@@ -15754,6 +15756,7 @@ mod start_disk_tests {
             referer: None,
             login: None,
             address: Some(new.clone()),
+            mirrors: Vec::new(),
             move_to: None,
             direct: None,
         });

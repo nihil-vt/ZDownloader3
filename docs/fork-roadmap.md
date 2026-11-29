@@ -26,7 +26,7 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 - ✅ aria2 idea set aside — engine kept native
 - ✅ End-to-end happy path verified: `http://127.0.0.1:8123/notes.pdf` → 6 MB → correct category dir, correct bytes
 - ✅ Linkgrabber handles video links: YouTube/Vimeo/… pages (yt-dlp downloads them, one quality for the whole grab), playlist/channel links routed to the video window's entry checklist
-- 📋 Multi-mirror list handling UI (JD2 shows "all mirrors" per download)
+- ✅ Multi-mirror UI: File Properties → Mirrors… adds/removes/enables alternative addresses and switches the active URL while preserving the old one; mirrors persist with the download
 - 📋 Reconnect (router IP change) — low demand; scoped out until a user asks (options → Reconnect analog absent)
 
 ## Packagizer roadmap

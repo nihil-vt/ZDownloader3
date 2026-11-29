@@ -441,6 +441,19 @@ pub enum Status {
     Error,
 }
 
+/// One alternative address for a download. The engine uses `Item::url`; mirrors are switched
+/// into that field from File Properties, so old partial data keeps its resume-state contract.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Mirror {
+    pub url: Url,
+    #[serde(default = "mirror_enabled")]
+    pub enabled: bool,
+}
+
+fn mirror_enabled() -> bool {
+    true
+}
+
 /// One row of the download list. The persisted part is everything but `live`.
 #[derive(Serialize, Deserialize)]
 pub struct Item {
@@ -547,6 +560,9 @@ pub struct Item {
     /// its last run as yt-dlp gave it to MDM's engine (#795). The windows' "Address".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_url: Option<Url>,
+    /// Alternative addresses the user can switch into `url` from File Properties.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mirrors: Vec<Mirror>,
     #[serde(skip)]
     pub live: Option<Live>,
     /// The session's temporary view while a torrent is being checked; never saved.
@@ -1100,6 +1116,7 @@ impl Item {
         c.torrent.clone_from(&self.torrent);
         c.gallery.clone_from(&self.gallery);
         c.remote.clone_from(&self.remote);
+        c.mirrors.clone_from(&self.mirrors);
         c.preexisting_folder = self.preexisting_folder;
         c.written_files.clone_from(&self.written_files);
         c.number_at_start = self.number_at_start;
@@ -1147,6 +1164,7 @@ impl Item {
             referer: None,
             page: None,
             file_url: None,
+            mirrors: Vec::new(),
             live: None,
             torrent_check: None,
             snap: None,

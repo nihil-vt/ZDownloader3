@@ -67,10 +67,10 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `chrome.rs`, `app.rs`, `winui.rs`, list/grabber widgets.
 - Done: full keyboard flow; no unlabeled controls.
 
-### P3.3 Multi-mirror UI
-- Scope: expose mirrors per download; pick/switch/disable; reflect in properties.
-- Files: engine model/API + `list.rs`/properties UI.
-- Done: user sees/controls mirrors.
+### P3.3 Multi-mirror UI — ✅ done
+- Scope: persist alternative URLs on each download; Properties mirror editor adds/removes/enables them and switches the active URL while preserving the old one.
+- Files: `model.rs`, `properties.rs`, `app.rs`.
+- Done: user sees/controls mirrors; the engine keeps using the selected `Item::url` (no parallel mirror load-balancing).
 
 ### P3.4 JD2-style caption/title bar
 - Scope: icon + centered title + flat buttons; Linux CSD/SSD choice; theme-aware.

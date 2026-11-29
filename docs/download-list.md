@@ -118,6 +118,7 @@ The right-click menu has everything you can do with a download: **Open**, **Open
 
 - **Move** — move a finished file to another folder, or choose another folder for a download that hasn't started.
 - **Address** — for an unfinished download, you can paste a new address here. See [Resume a broken download](guide-resume-broken-download.md).
+- **Mirrors…** — add, remove, enable or disable alternative addresses. **Use** switches the active address and keeps the previous one in the mirror list; the engine downloads from the selected address, not from all mirrors at once. Available while the address is editable.
 - **Open** — open the file.
 
 ![File Properties: the file's name, address, folder, size, status and description](images/help/properties.webp)
