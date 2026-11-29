@@ -14,6 +14,7 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 - ✅ Packagizer: ordered rule chain (move/rename/destination; regex/extensions/size; `<name>`,`<ext>`,`<index>`,`<min/max-size>`, stop-after-rule) with the JD2 variable set (`<packagename>`, `<simpledate:…>`) and capture groups `$1..$9`,`${name}`
 - ✅ Bottom docks both tabs: Download Overview + File Properties (downloads); Linkgrabber Overview + Package Properties (grabber)
 - ✅ Status strip: count/speed/debrid premium chips
+- ✅ Keyboard/a11y: named search + scope, command-palette dialog/buttons, dock groups/values/close buttons, grabber package group/status; toolbar/tree/list behavior retained
 - ✅ Property editors in the grabber package box: name/folder/password/extract/delete validation, keyboard-safe Enter/Escape, consistent extraction state, and bulk “Apply to all” settings without changing package names
 - 📋 Linkgrabber context menu JD2-flavored; column filter funnels in header (JD2's filter drop-downs)
 - 📋 JD2-style caption (title bar: icon + title center, flat buttons) instead of the Breeze-style one

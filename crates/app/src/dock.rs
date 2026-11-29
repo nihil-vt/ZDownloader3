@@ -233,6 +233,20 @@ pub fn dock(
             ("Speed", crate::model::rate(ov.speed)),
             ("ETA", ov.eta.clone().unwrap_or_else(|| "—".to_owned())),
         ];
+        let summary = rows
+            .iter()
+            .map(|(label, value)| format!("{}: {value}", crate::i18n::t(label)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        winui::readable(
+            ui,
+            winui::rect(Rect::from_min_max(
+                pos2(rc.left() + 6.0, rc.top() + 20.0),
+                pos2(rc.right() - 6.0, rc.top() + 116.0),
+            )),
+            "dock-overview-values",
+            &summary,
+        );
         let col_w = (rc.width() - 8.0) / 2.0;
         for (i, (label, value)) in rows.iter().enumerate() {
             let col = i % 2;
@@ -271,6 +285,20 @@ pub fn dock(
             )],
             None => vec![("Selection".to_owned(), "—".to_owned())],
         };
+        let summary = rows
+            .iter()
+            .map(|(label, value)| format!("{}: {value}", crate::i18n::t(label)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        winui::readable(
+            ui,
+            winui::rect(Rect::from_min_max(
+                pos2(rc.left() + 6.0, rc.top() + 20.0),
+                pos2(rc.right() - 6.0, rc.bottom() - 6.0),
+            )),
+            "dock-property-values",
+            &summary,
+        );
         let x = rc.left() + 10.0;
         let mut y = rc.top() + 26.0;
         for (label, value) in rows.into_iter().take(5) {
@@ -308,12 +336,21 @@ fn panel(
         Some((rc.left() + 9.0, rc.left() + 9.0 + caption_w)),
     );
     winui::text(p, rc.left() + 15.0, rc.top() + 4.0, caption, LIGHT_TEXT());
+    let panel = ui.interact(
+        winui::rect(rc),
+        egui::Id::unique(("dock-panel", caption)),
+        egui::Sense::hover(),
+    );
+    winui::expose(&panel, egui::Role::Group, caption, true, None);
+    let panel_ui = ui.new_child(egui::UiBuilder::new().accessibility_parent(panel.id));
     let x = rc.right() - 22.0;
-    let close = ui.interact(
+    let close = panel_ui.interact(
         Rect::from_min_size(pos2(x, rc.top() + 2.0), vec2(18.0, 15.0)),
         egui::Id::unique(("dock-close", caption)),
         egui::Sense::click(),
     );
+    let close_label = crate::i18n::fmt(crate::i18n::t("Close {panel}"), &[("panel", caption)]);
+    winui::expose(&close, egui::Role::Button, &close_label, true, None);
     if close.clicked() {
         *out = Some(action);
     }
@@ -498,6 +535,20 @@ pub fn grabber_dock(
             ],
             None => vec![("Selection".to_owned(), "—".to_owned())],
         };
+        let summary = rows
+            .iter()
+            .map(|(label, value)| format!("{}: {value}", crate::i18n::t(label)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        winui::readable(
+            ui,
+            winui::rect(Rect::from_min_max(
+                pos2(rc.left() + 6.0, rc.top() + 20.0),
+                pos2(rc.right() - 6.0, rc.bottom() - 6.0),
+            )),
+            "grabberdock-property-values",
+            &summary,
+        );
         let x = rc.left() + 10.0;
         let mut y = rc.top() + 26.0;
         for (label, value) in rows {
@@ -550,6 +601,58 @@ mod tests {
         assert_eq!(
             meter.samples.iter().copied().collect::<Vec<_>>(),
             [0.0, 0.0]
+        );
+    }
+
+    #[test]
+    fn dock_exposes_panels_values_and_named_close_buttons() {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        ctx.enable_accesskit();
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 400.0))),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let _ = dock(
+                ui,
+                Pos2::ZERO,
+                900.0,
+                10.0,
+                180.0,
+                &[],
+                &SpeedMeter::default(),
+                None,
+                0,
+                true,
+                true,
+            );
+        });
+        out.textures_delta.clear();
+        let update = out
+            .platform_output
+            .accesskit_update
+            .expect("AccessKit is on");
+        let nodes = |role| {
+            update
+                .nodes
+                .iter()
+                .filter(|(_, node)| node.role() == role)
+                .filter_map(|(_, node)| node.label())
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert!(nodes(egui::Role::Group).contains(&"Download Overview".to_owned()));
+        assert!(nodes(egui::Role::Button).contains(&"Close Download Overview".to_owned()));
+        assert!(
+            update
+                .nodes
+                .iter()
+                .filter(|(_, node)| node.role() == egui::Role::Label)
+                .filter_map(|(_, node)| node.value())
+                .any(|value| value.contains("Downloads: 0"))
         );
     }
 }

@@ -11,9 +11,12 @@ and its state, and the download list reads each download's name, status and size
 **Categories** pane reads as a tree (each category with its count, open or shut, selected or
 not), the toolbar as a toolbar of buttons, the strip under the list as a status bar (NVDA reads
 it with **NVDA+End**), and the menu bar and every right-click menu as menus whose items can be
-run from there. **Tab** goes round the toolbar, the **Categories** tree and the download list;
-in each, the screen reader says the button, category or download the keys are on, and follows
-them as the arrows move.
+run from there. The search field and its column chooser are named; the command palette is a
+dialog of named buttons (groups, options, selected row and shortcut hints). Dock panels are
+groups with named close buttons and readable value summaries; the Linkgrabber package box is a
+group whose validation and bulk-edit messages are status text. **Tab** goes round the toolbar,
+the **Categories** tree and the download list; in each, the screen reader says the button,
+category or download the keys are on, and follows them as the arrows move.
 On Linux, screen readers (Orca) don't read MDM's windows yet; the keyboard works there as
 everywhere.
 

@@ -1592,21 +1592,39 @@ impl Grabber {
             r(o, 11.0, 330.0, 618.0, 106.0),
             Some((o.x + 18.0, o.x + 22.0 + cw)),
         );
+        let group = ui.interact(
+            r(o, 11.0, 330.0, 618.0, 106.0),
+            egui::Id::unique("grabber-package-box"),
+            egui::Sense::hover(),
+        );
+        winui::expose(&group, egui::Role::Group, caption, true, None);
+        let mut box_ui = ui.new_child(egui::UiBuilder::new().accessibility_parent(group.id));
+        let ui = &mut box_ui;
         text(&p, o.x + 20.0, o.y + 334.0, caption, LIGHT_TEXT());
         let status = problem.map(crate::i18n::t).or(self.package_note.as_deref());
         if let Some(status) = status {
-            let status = winui::ellipsize(&p, &winui::tahoma(), status, 320.0);
+            let shown = winui::ellipsize(&p, &winui::tahoma(), status, 320.0);
             winui::text_right(
                 &p,
                 o.x + 621.0,
                 o.y + 334.0,
-                &status,
+                &shown,
                 if problem.is_some() {
                     winui::ERROR()
                 } else {
                     winui::MUTED()
                 },
             );
+            let status_rc = Rect::from_min_max(
+                pos2(o.x + 280.0, o.y + 322.0),
+                pos2(o.x + 621.0, o.y + 340.0),
+            );
+            let status_resp = ui.interact(
+                winui::rect(status_rc),
+                egui::Id::unique(("grabber-package-status", self.current)),
+                egui::Sense::hover(),
+            );
+            winui::expose(&status_resp, egui::Role::Status, status, true, None);
         }
         let mut blank = (String::new(), String::new(), String::new(), false, false);
         let pk = self.packages.get_mut(self.current).filter(|_| enabled);
@@ -2004,6 +2022,7 @@ mod tests {
         let mut defs = egui::FontDefinitions::default();
         crate::winui::install_fonts(&mut defs, None);
         ctx.set_fonts(defs);
+        ctx.enable_accesskit();
         let mut g = grabber();
         g.add(
             vec![
@@ -2025,6 +2044,21 @@ mod tests {
             assert!(matches!(g.body(ui, egui::Pos2::ZERO), Outcome::Open));
         });
         out.textures_delta.clear();
+        let update = out
+            .platform_output
+            .accesskit_update
+            .expect("AccessKit is on");
+        let labels = |role| {
+            update
+                .nodes
+                .iter()
+                .filter(|(_, node)| node.role() == role)
+                .filter_map(|(_, node)| node.label())
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert!(labels(egui::Role::Group).contains(&"Package".to_owned()));
+        assert!(labels(egui::Role::Status).contains(&"Package name cannot be empty.".to_owned()));
     }
 
     #[test]

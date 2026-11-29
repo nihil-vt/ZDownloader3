@@ -62,7 +62,7 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `crates/app/src/dock.rs`, status strip/metrics source.
 - Done: real-time line graph, readable in light/dark.
 
-### P3.2 Keyboard/a11y pass
+### P3.2 Keyboard/a11y pass — ✅ done
 - Scope: tab order, focus rings, screen reader labels/names/roles after toolbar/palette/dock changes.
 - Files: `chrome.rs`, `app.rs`, `winui.rs`, list/grabber widgets.
 - Done: full keyboard flow; no unlabeled controls.

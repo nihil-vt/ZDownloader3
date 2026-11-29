@@ -809,6 +809,8 @@
 	Close	Close
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Close a menu or dialog	Close a menu or dialog
+#. text in dock.rs
+	Close {panel}	Close {panel}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cocos (Keeling) Islands	Cocos (Keeling) Islands
@@ -821,6 +823,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Colombia	Colombia
+#. message or event log entry in the main window
+	Command palette	Command palette
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Comoros	Comoros
@@ -2971,6 +2975,10 @@
 #. noun: the tool that starts and stops queues on time
 #. noun: opens the Scheduler (the tool that starts queues on time)
 	Scheduler	Scheduler
+#. message or event log entry in the main window
+	Search column	Search column
+#. message or event log entry in the main window
+	Search commands and downloads	Search commands and downloads
 #. message or event log entry in the main window
 #. the trailing ... means it is still going on: keep it
 	Search...	Search...

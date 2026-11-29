@@ -11163,6 +11163,9 @@ impl App {
             .text_color(crate::winui::LIGHT_TEXT())
             .hint_text(crate::i18n::t("Search..."));
         let resp = ui.put(te_rect, te);
+        ui.ctx().accesskit_node_builder(resp.id, |node| {
+            node.set_label(crate::i18n::t("Search commands and downloads"));
+        });
         let changed = resp.changed();
         self.tb_search = search;
         // Focus only on click, or while the palette is open and the field does not already
@@ -11268,7 +11271,17 @@ impl App {
             .order(egui::Order::Foreground)
             .fixed_pos(pos)
             .show(&ctx, |ui| {
-                let (rect, _) = ui.allocate_exact_size(vec2(width, popup_h), egui::Sense::hover());
+                let (rect, palette) =
+                    ui.allocate_exact_size(vec2(width, popup_h), egui::Sense::hover());
+                winui::expose(
+                    &palette,
+                    egui::Role::Dialog,
+                    crate::i18n::t("Command palette"),
+                    true,
+                    None,
+                );
+                let palette_ui =
+                    ui.new_child(egui::UiBuilder::new().accessibility_parent(palette.id));
                 let p = ui.painter().clone();
                 crate::chrome::popup_surface(&p, rect);
                 p.line_segment(
@@ -11290,6 +11303,9 @@ impl App {
                             crate::chrome::POPUP_HOVER(),
                         );
                     }
+                    let hint = row
+                        .entry
+                        .and_then(|idx| Self::palette_hint_from(&entries, idx));
                     crate::winui::text(
                         &p,
                         rc.left() + 8.0,
@@ -11307,9 +11323,7 @@ impl App {
                             &count,
                             crate::winui::MUTED(),
                         );
-                    } else if let Some(idx) = row.entry
-                        && let Some(hint) = Self::palette_hint_from(&entries, idx)
-                    {
+                    } else if let Some(hint) = hint {
                         let hw = crate::winui::text_width(&p, hint);
                         crate::winui::text(
                             &p,
@@ -11324,16 +11338,50 @@ impl App {
                         self.palette_hover_option = -1;
                         self.palette_focus_right = false;
                     }
-                    let resp = ui.interact(
+                    let resp = palette_ui.interact(
                         rc,
                         egui::Id::unique(("tb_palette_row", i)),
                         egui::Sense::click(),
                     );
-                    if resp.clicked() {
+                    let selected = i as i32 == self.palette_current;
+                    let spoken = if row.entry.is_none() {
+                        format!("{} ({})", row.label, row.options.len())
+                    } else if let Some(hint) = hint {
+                        format!("{} ({hint})", row.label)
+                    } else {
+                        row.label.clone()
+                    };
+                    winui::expose(&resp, egui::Role::Button, &spoken, true, Some(selected));
+                    ui.ctx().accesskit_node_builder(resp.id, |node| {
+                        use egui::accesskit::{Action, HasPopup};
+                        node.add_action(Action::Click);
+                        node.add_action(Action::Focus);
+                        node.set_position_in_set(i);
+                        node.set_size_of_set(rows.len());
+                        if row.entry.is_none() {
+                            node.set_has_popup(HasPopup::Menu);
+                            node.set_expanded(selected && self.palette_focus_right);
+                        }
+                    });
+                    let (asked_click, asked_focus) = ui.input(|input| {
+                        (
+                            input.has_accesskit_action_request(
+                                resp.id,
+                                egui::accesskit::Action::Click,
+                            ),
+                            input.has_accesskit_action_request(
+                                resp.id,
+                                egui::accesskit::Action::Focus,
+                            ),
+                        )
+                    });
+                    if resp.clicked() || asked_click || asked_focus {
                         self.palette_current = i as i32;
                         self.palette_hover_option = -1;
                         self.palette_focus_right = false;
-                        if let Some(idx) = row.entry {
+                        if (resp.clicked() || asked_click)
+                            && let Some(idx) = row.entry
+                        {
                             self.palette_fire_idx(idx);
                         }
                     }
@@ -11364,6 +11412,7 @@ impl App {
                             crate::chrome::POPUP_HOVER(),
                         );
                     }
+                    let hint = Self::palette_hint_from(&entries, *idx);
                     crate::winui::text(
                         &p,
                         rc.left() + 8.0,
@@ -11371,7 +11420,7 @@ impl App {
                         text,
                         crate::winui::LIGHT_TEXT(),
                     );
-                    if let Some(hint) = Self::palette_hint_from(&entries, *idx) {
+                    if let Some(hint) = hint {
                         let hw = crate::winui::text_width(&p, hint);
                         crate::winui::text(
                             &p,
@@ -11384,13 +11433,47 @@ impl App {
                     if hovered {
                         self.palette_hover_option = j as i32;
                     }
-                    let resp = ui.interact(
+                    let resp = palette_ui.interact(
                         rc,
                         egui::Id::unique(("tb_palette_opt", j)),
                         egui::Sense::click(),
                     );
-                    if resp.clicked() {
-                        self.palette_fire_idx(*idx);
+                    let spoken = match hint {
+                        Some(hint) => format!("{text} ({hint})"),
+                        None => text.clone(),
+                    };
+                    winui::expose(
+                        &resp,
+                        egui::Role::Button,
+                        &spoken,
+                        true,
+                        Some(j as i32 == self.palette_hover_option),
+                    );
+                    ui.ctx().accesskit_node_builder(resp.id, |node| {
+                        use egui::accesskit::Action;
+                        node.add_action(Action::Click);
+                        node.add_action(Action::Focus);
+                        node.set_position_in_set(j);
+                        node.set_size_of_set(opts.len());
+                    });
+                    let (asked_click, asked_focus) = ui.input(|input| {
+                        (
+                            input.has_accesskit_action_request(
+                                resp.id,
+                                egui::accesskit::Action::Click,
+                            ),
+                            input.has_accesskit_action_request(
+                                resp.id,
+                                egui::accesskit::Action::Focus,
+                            ),
+                        )
+                    });
+                    if resp.clicked() || asked_click || asked_focus {
+                        self.palette_focus_right = true;
+                        self.palette_hover_option = j as i32;
+                        if resp.clicked() || asked_click {
+                            self.palette_fire_idx(*idx);
+                        }
                     }
                 }
                 if left_clipped > 0 {
@@ -11405,6 +11488,15 @@ impl App {
                         &more,
                         crate::winui::MUTED(),
                     );
+                    winui::readable(
+                        &palette_ui,
+                        Rect::from_min_max(
+                            pos2(rect.left() + 4.0, rect.bottom() - row_h),
+                            pos2(rect.left() + left_w - 4.0, rect.bottom() - 2.0),
+                        ),
+                        ("tb-palette-more-left", left_clipped),
+                        &more,
+                    );
                 }
                 if right_clipped > 0 {
                     let more = crate::i18n::fmt(
@@ -11417,6 +11509,15 @@ impl App {
                         rect.bottom() - 8.0,
                         &more,
                         crate::winui::MUTED(),
+                    );
+                    winui::readable(
+                        &palette_ui,
+                        Rect::from_min_max(
+                            pos2(rx, rect.bottom() - row_h),
+                            pos2(rect.right() - 4.0, rect.bottom() - 2.0),
+                        ),
+                        ("tb-palette-more-right", right_clipped),
+                        &more,
                     );
                 }
             });
@@ -11653,6 +11754,17 @@ impl App {
             egui::Id::unique("tb-search-scope"),
             egui::Sense::click(),
         );
+        winui::expose(
+            &resp,
+            egui::Role::ComboBox,
+            crate::i18n::t("Search column"),
+            true,
+            None,
+        );
+        ui.ctx().accesskit_node_builder(resp.id, |node| {
+            node.add_action(egui::accesskit::Action::Expand);
+            node.set_expanded(self.tb_scope_open);
+        });
         if resp.clicked() {
             self.tb_scope_open = !self.tb_scope_open;
         }
@@ -11711,6 +11823,13 @@ impl App {
                 );
             }
             let resp = ui.interact(rc, egui::Id::unique(("tb-scope", i)), egui::Sense::click());
+            winui::expose(
+                &resp,
+                egui::Role::MenuItemRadio,
+                crate::i18n::t(label),
+                true,
+                Some(selected),
+            );
             if resp.clicked() {
                 self.tb_scope = key;
                 self.tb_scope_open = false;
@@ -15722,5 +15841,57 @@ mod start_disk_tests {
             assert!(!error.contains("token=abc"), "{error}");
             assert!(error.contains("token=***"), "{error}");
         }
+    }
+
+    /// The command palette is not only painted: its dialog, search box, groups and options are
+    /// named buttons in the accessibility tree, with the current row selected.
+    #[test]
+    fn command_palette_exposes_named_buttons() {
+        let mut app = app_with(Vec::new());
+        let ctx = app.ui_ctx.clone();
+        let mut defs = egui::FontDefinitions::default();
+        crate::winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        ctx.enable_accesskit();
+        app.tb_search = "theme".into();
+        let mut last = None;
+        for _ in 0..2 {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(900.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut frame = ctx.run_ui(input, |ui| {
+                app.top_bar_paint(ui, egui::Pos2::ZERO, 900.0);
+                crate::chrome::tell_screen_readers(ui.ctx());
+            });
+            frame.textures_delta.clear();
+            last = Some(frame);
+        }
+        let out = last.expect("two frames");
+        let update = out
+            .platform_output
+            .accesskit_update
+            .expect("AccessKit is on");
+        let labels = |role| {
+            update
+                .nodes
+                .iter()
+                .filter(|(_, node)| node.role() == role)
+                .filter_map(|(_, node)| node.label())
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert!(labels(egui::Role::Dialog).contains(&"Command palette".to_owned()));
+        assert!(
+            labels(egui::Role::TextInput).contains(&"Search commands and downloads".to_owned())
+        );
+        assert!(
+            labels(egui::Role::Button)
+                .iter()
+                .any(|label| label.contains("Theme"))
+        );
     }
 }
