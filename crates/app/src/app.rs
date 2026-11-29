@@ -1165,6 +1165,8 @@ pub struct App {
     update_checked_this_run: Option<i64>,
     progress: Vec<Progress>,
     complete: Vec<Complete>,
+    /// The last minute of total download speed, drawn in Download Overview.
+    speed_meter: crate::dock::SpeedMeter,
     /// Downloads just finished whose progress window shows them whole for a moment
     /// ([`progress::SHOWN_WHOLE`]) before it gives way to Download complete: each one's id, and
     /// when it finished.
@@ -1709,6 +1711,23 @@ fn binding_limit(
     model::Limit::binding(one, global_cap, running)
 }
 
+/// The status strip / tray sentence for the current running count and combined speed.
+fn activity_text(running: usize, speed: f64) -> Option<String> {
+    (running > 0).then(|| {
+        crate::i18n::fmt(
+            // i18n: {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
+            crate::i18n::t("{count}, {speed}"),
+            &[
+                (
+                    "count",
+                    &crate::i18n::tn(running as u64, "{n} downloading", "{n} downloading"),
+                ),
+                ("speed", &model::rate(speed)),
+            ],
+        )
+    })
+}
+
 /// Silk icons standing in for IDM's XP-era category icons.
 /// A theme's icon set may replace them (`crate::themeicons`).
 fn category_icon(c: Category) -> IconKey {
@@ -1968,6 +1987,7 @@ impl App {
             kept_answers: Default::default(),
             progress: Vec::new(),
             complete: Vec::new(),
+            speed_meter: Default::default(),
             finishing: Vec::new(),
             groups_open: Default::default(),
             group_finished: Default::default(),
@@ -2210,9 +2230,13 @@ impl App {
 
     /// The strip under the list: how many downloads are shown and selected, how many run and
     /// how fast in all (beyond IDM, which has no status bar).
-    fn status_strip(&self, ui: &Ui, o: Pos2, w: f32, h: f32, shown: usize) {
+    fn status_strip(&mut self, ui: &Ui, o: Pos2, w: f32, h: f32, shown: usize) {
         let p = ui.painter();
         let top = o.y + h - STRIP_H;
+        // Sample once per frame; SpeedMeter throttles to twice a second and bounds its history.
+        let (running, speed) = self.running_speed();
+        self.speed_meter.sample(speed, Instant::now());
+        let activity = activity_text(running, speed);
         // Centred in the band it reads as: the strip and the 5 px gap above it, under the panes.
         let baseline = winui::baseline_in(top - 5.0, STRIP_H + 5.0);
         let n = shown as u64;
@@ -2222,7 +2246,7 @@ impl App {
             left += "   ";
             left += &crate::i18n::tn(selected, "{n} selected", "{n} selected");
         }
-        let right = self.strip_right(p, w);
+        let right = self.strip_right(p, w, activity.as_deref());
         // For screen readers, a status bar of what it says (#1190), read with the reader's status
         // bar key (NVDA+End); not a Tab stop, as Windows' status bars aren't. Made first, under
         // the parts that show a cut text whole on hover.
@@ -2289,7 +2313,7 @@ impl App {
 
     /// The status strip's right side, in its half of `w` (`p` measures): a list file Import is
     /// reading (#805), the Speed Limiter while on (#1191), what runs.
-    fn strip_right(&self, p: &egui::Painter, w: f32) -> Option<String> {
+    fn strip_right(&self, p: &egui::Painter, w: f32, activity: Option<&str>) -> Option<String> {
         let reading = self.importing.pending().next().map(|path| {
             let file = path
                 .file_name()
@@ -2308,31 +2332,30 @@ impl App {
             let parts: Vec<String> = parts.into_iter().flatten().collect();
             (!parts.is_empty()).then(|| parts.join("   "))
         };
-        let activity = self.activity();
+        let activity = activity.map(str::to_owned);
         match join([reading.clone(), self.limiter_hint(), activity.clone()]) {
             Some(all) if winui::text_width(p, &all) <= w / 2.0 - 18.0 => Some(all),
             _ => join([reading, None, activity]),
         }
     }
 
+    /// How many downloads run and their combined bytes/second, in one pass.
+    fn running_speed(&self) -> (usize, f64) {
+        let mut running = 0;
+        let mut speed = 0.0;
+        for i in &self.items {
+            if i.live.is_some() {
+                running += 1;
+                speed += i.rate();
+            }
+        }
+        (running, speed)
+    }
+
     /// "2 downloading, 1.25 MB/sec" while downloads run (the status strip, the tray's tip).
     fn activity(&self) -> Option<String> {
-        let running: Vec<&Item> = self.items.iter().filter(|i| i.live.is_some()).collect();
-        if running.is_empty() {
-            return None;
-        }
-        let speed: f64 = running.iter().map(|i| i.rate()).sum();
-        Some(crate::i18n::fmt(
-            // i18n: {count} = "2 downloading"; {speed} = all of them together, like "1.25 MB/sec"
-            crate::i18n::t("{count}, {speed}"),
-            &[
-                (
-                    "count",
-                    &crate::i18n::tn(running.len() as u64, "{n} downloading", "{n} downloading"),
-                ),
-                ("speed", &model::rate(speed)),
-            ],
-        ))
+        let (running, speed) = self.running_speed();
+        activity_text(running, speed)
     }
 
     /// The list's rows as drawn: the view's downloads in the list's order that pass the column
@@ -10246,6 +10269,7 @@ impl App {
                     dock_top,
                     dock_bottom,
                     items,
+                    &self.speed_meter,
                     selected,
                     selected_count,
                     self.settings.dock_overview,

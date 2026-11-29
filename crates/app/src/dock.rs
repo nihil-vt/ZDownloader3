@@ -3,7 +3,10 @@
 //! properties panel in a dialog's skin). Both follow the theme's light-dialog colours, as
 //! Options and the Scheduler do.
 
-use egui::{Pos2, Rect, Ui, pos2, vec2};
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use egui::{Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
 
 use crate::model::Item;
 use crate::winui::{self, LIGHT_TEXT, MUTED};
@@ -16,7 +19,101 @@ pub enum Action {
 }
 
 /// The dock's height when shown; the panes above it lose this much.
-pub const DOCK_H: f32 = 148.0;
+pub const DOCK_H: f32 = 170.0;
+
+/// How often the speed meter takes a sample, and how much history it keeps (60 seconds).
+const SAMPLE_EVERY: Duration = Duration::from_millis(500);
+const MAX_SAMPLES: usize = 120;
+
+/// JD2's speed meter: a short history of total download bytes/second. The app samples it; the
+/// Overview panel draws it. Kept here so the drawing and its bounded history stay together.
+#[derive(Default)]
+pub struct SpeedMeter {
+    samples: VecDeque<f64>,
+    last: Option<Instant>,
+}
+
+impl SpeedMeter {
+    /// Take one sample no more than twice per second. Non-finite/negative rates read as zero.
+    pub fn sample(&mut self, bytes_per_second: f64, now: Instant) {
+        if self
+            .last
+            .is_some_and(|at| now.duration_since(at) < SAMPLE_EVERY)
+        {
+            return;
+        }
+        self.last = Some(now);
+        if self.samples.len() == MAX_SAMPLES {
+            self.samples.pop_front();
+        }
+        self.samples.push_back(if bytes_per_second.is_finite() {
+            bytes_per_second.max(0.0)
+        } else {
+            0.0
+        });
+    }
+
+    /// Paint the history in `rc`, auto-scaled to its peak. A single sample is a flat line; an
+    /// empty meter leaves the grid only.
+    pub fn paint(&self, p: &egui::Painter, rc: Rect) {
+        let rc = winui::rect(rc);
+        if rc.width() < 4.0 || rc.height() < 4.0 {
+            return;
+        }
+        let grid = MUTED().gamma_multiply(0.22);
+        for part in [0.25, 0.5, 0.75] {
+            let y = rc.top() + rc.height() * part;
+            p.line_segment(
+                [pos2(rc.left(), y), pos2(rc.right(), y)],
+                Stroke::new(1.0, grid),
+            );
+        }
+        p.line_segment(
+            [pos2(rc.left(), rc.bottom()), pos2(rc.right(), rc.bottom())],
+            Stroke::new(1.0, MUTED().gamma_multiply(0.4)),
+        );
+        let n = self.samples.len();
+        if n == 0 {
+            return;
+        }
+        let peak = self.samples.iter().copied().fold(0.0, f64::max).max(1.0);
+        let y_of = |v: f64| rc.bottom() - 1.0 - (v / peak) as f32 * (rc.height() - 2.0);
+        if n == 1 {
+            let y = y_of(self.samples[0]);
+            p.line_segment(
+                [pos2(rc.left(), y), pos2(rc.right(), y)],
+                Stroke::new(1.25, crate::theme::colors().accent),
+            );
+            return;
+        }
+        let points: Vec<Pos2> = self
+            .samples
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(i, v)| pos2(rc.left() + rc.width() * i as f32 / (n - 1) as f32, y_of(v)))
+            .collect();
+        let fill = crate::theme::colors().accent.gamma_multiply(0.14);
+        for pair in points.windows(2) {
+            p.add(Shape::convex_polygon(
+                vec![
+                    pos2(pair[0].x, rc.bottom()),
+                    pair[0],
+                    pair[1],
+                    pos2(pair[1].x, rc.bottom()),
+                ],
+                fill,
+                Stroke::NONE,
+            ));
+        }
+        for pair in points.windows(2) {
+            p.line_segment(
+                [pair[0], pair[1]],
+                Stroke::new(1.25, crate::theme::colors().accent),
+            );
+        }
+    }
+}
 
 /// The list at a glance (the JD2 Overview panel's information, computed from `items`).
 #[derive(Default)]
@@ -88,6 +185,7 @@ pub fn dock(
     top: f32,
     bottom: f32,
     items: &[Item],
+    speed_meter: &SpeedMeter,
     selected: Option<&Item>,
     selected_count: usize,
     show_overview: bool,
@@ -145,6 +243,12 @@ pub fn dock(
             let wlabel = winui::text_width(&p, label) + 6.0;
             winui::text(&p, x + wlabel, y, value, LIGHT_TEXT());
         }
+        // JD2's speed meter: the last minute of total download speed under the grid.
+        let graph = Rect::from_min_max(
+            pos2(rc.left() + 10.0, rc.top() + 122.0),
+            pos2(rc.right() - 10.0, rc.bottom() - 8.0),
+        );
+        speed_meter.paint(&p, graph);
     }
     if show_properties {
         let rc = Rect::from_min_max(pos2(prop_left, top), pos2(right, bottom));
@@ -413,4 +517,39 @@ pub fn grabber_dock(
         }
     }
     action
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn speed_samples_are_throttled_and_bounded() {
+        let mut meter = SpeedMeter::default();
+        let at = Instant::now();
+        meter.sample(1.0, at);
+        meter.sample(2.0, at + Duration::from_millis(100));
+        assert_eq!(meter.samples.len(), 1);
+        meter.sample(3.0, at + Duration::from_millis(600));
+        assert_eq!(
+            meter.samples.iter().copied().collect::<Vec<_>>(),
+            [1.0, 3.0]
+        );
+        for i in 0..(MAX_SAMPLES + 20) {
+            meter.sample(i as f64, at + Duration::from_millis(1_100 + i as u64 * 500));
+        }
+        assert_eq!(meter.samples.len(), MAX_SAMPLES);
+    }
+
+    #[test]
+    fn bad_speed_reads_as_zero() {
+        let mut meter = SpeedMeter::default();
+        let at = Instant::now();
+        meter.sample(f64::NAN, at);
+        meter.sample(-5.0, at + Duration::from_secs(1));
+        assert_eq!(
+            meter.samples.iter().copied().collect::<Vec<_>>(),
+            [0.0, 0.0]
+        );
+    }
 }

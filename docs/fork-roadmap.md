@@ -17,7 +17,7 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 - ✅ Property editors in the grabber package box: name/folder/password/extract/delete validation, keyboard-safe Enter/Escape, consistent extraction state, and bulk “Apply to all” settings without changing package names
 - 📋 Linkgrabber context menu JD2-flavored; column filter funnels in header (JD2's filter drop-downs)
 - 📋 JD2-style caption (title bar: icon + title center, flat buttons) instead of the Breeze-style one
-- 📋 Speed meter as a real line graph (JD2's meter), not just text
+- ✅ Speed meter as a real line graph (JD2's meter): 60 seconds of combined download speed, sampled twice per second and auto-scaled
 
 ## Engine & download workflow
 

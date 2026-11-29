@@ -58,7 +58,7 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 
 ## P3 — Polish/parity
 
-### P3.1 Speed meter line graph
+### P3.1 Speed meter line graph — ✅ done
 - Files: `crates/app/src/dock.rs`, status strip/metrics source.
 - Done: real-time line graph, readable in light/dark.
 

@@ -108,6 +108,10 @@ find it in its new place. On macOS and Linux, use **Open folder** and drag the f
 
 The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
 
+## Download Overview
+
+**Download Overview** shows counts, total/loaded/remaining bytes, current speed and ETA. Under the grid, a line graph draws the last 60 seconds of combined download speed, sampled twice per second and auto-scaled to its peak. It keeps drawing zero while nothing runs, so the meter's scale and history stay visible.
+
 ## Properties
 
 **File Properties** shows a download's type, status, size and folder, its address, your description, the page it came from (**Referer**), where its server is ([country and round trip](connections-and-speed.md#where-the-server-is), as its last run saw them) and a login for the site. **Last try** and **Result** tell you how its last attempt went.
