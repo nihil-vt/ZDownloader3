@@ -26,10 +26,20 @@
 
 <h3>[Unreleased]</h3>
 
+<h3>[0.6.0-alpha.5] - 2026-11-29</h3>
+
+<p>Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.</p>
+
 <h4>Added</h4>
 <ul>
 <li><strong>Command palette (search bar is primary command discovery)</strong>: full-width VSCodium-style search bar above the toolbar; type a command (e.g. <code>theme</code>, <code>sort</code>) and matches show as <code>category: option</code> rows (<code>Theme: Adwaita</code>) under the field in a capped foreground Area — never off-screen, never in the categories space. Two-pane Shape B: groups + counts left, commands/options right; Up/Down/Left/Right/Enter/Esc navigate; breadcrumb command search (<code>View → Theme</code>, <code>Arrange files</code>) with fuzzy/prefix/subsequence scoring; <code>…and {n} more…</code> footer; Esc clears.</li>
 <li><strong>Palette focus fix for Wayland/Hyprland</strong>: no every-frame focus steal on the search field — focus on click or while search text is present (<code>palette_open</code>), reducing the Super key latch stuck after <code>Super+1..9</code> workspace switches.</li>
+<li><strong>Packagizer starter packs</strong>: Archives, Videos, Music, Programs and Documents templates with preview, one-click append, fresh rule ids and duplicate detection; existing rules stay untouched and in order.</li>
+<li><strong>Nightly/release CI</strong>: Linux x86_64 and ARM64 <code>.deb</code>, AppImage, <code>.zsync</code> and symbols are built and smoke-tested by Release; the new Nightly workflow queues that pipeline on every <code>nightly</code> push and daily, keeping artifacts without publishing a release or uploading to stores.</li>
+<li><strong>Download Overview speed meter</strong>: a 60-second, auto-scaling line graph of combined download speed, sampled twice per second, with faint fill and grid; the text Speed/ETA values remain.</li>
+<li><strong>Accessibility polish</strong>: named search field and column chooser; command palette exposed as a dialog of named, selectable buttons with shortcut hints; dock panels expose groups, value summaries and named close buttons; the Linkgrabber package editor exposes its group and validation/bulk-edit status.</li>
+<li><strong>Multi-mirror addresses</strong>: File Properties → Mirrors… adds, removes, enables/disables and switches alternative URLs; the previous active URL stays in the list, mirrors persist with the download, and the engine uses the selected address.</li>
+<li><strong>Upstream merge safety</strong>: reviewed integration runbook, fork-divergence inventory, CODEOWNERS and PR checklist, machine-readable upstream baseline, compiler-enumerated active-Rust-test guard (including custom harness sources), and CI on GitHub pull-request merge refs.</li>
 </ul>
 
 <h4>Changed</h4>
@@ -37,13 +47,21 @@
 <li><strong>Menu bar removed</strong>: every command now lives behind a single toolbar <strong>Menu</strong> button + the search bar; <code>alt</code>+letter / <code>F10</code> mnemonics gone.</li>
 <li><strong>Search narrows the list</strong>: persistent search box filters the downloads list in place; dropdown picks the column (All / File / Status / Source).</li>
 <li><strong>Toolbar halved</strong>: 8 px left padding, band right edge flush, buttons start at <code>band.left()</code>; <code>label_cap</code> uses band width. Icons + label centred as one unit in each button (band 36 → 48 px); hover highlight and focus ring cover the whole button; pressing shifts the assets one pixel down-right with the click. One <strong>Scheduler</strong> split button with chevron (<code>Scheduler…</code>, <code>Start Queue</code>, <code>Stop Queue</code>).</li>
+<li><strong>Large download lists</strong>: display rows are built only for the visible/accessibility window instead of every item every frame; filtering reads only the cells it needs; the command palette builds its match list once per render. A 10,000-row regression/stress check proves virtualization.</li>
+<li><strong>Linkgrabber package editor</strong>: package-name/path validation disables Start until fixed; Enter commits a field instead of starting downloads; Escape leaves the editor before closing the window; deleting archives is cleared when extraction is off; <strong>Apply to all</strong> bulk-copies folder/password/archive settings without changing package names.</li>
 <li><strong>Interface font on Linux</strong>: bundled JetBrains Mono (OFL), matching the fork&#x27;s look; Tahoma fallback resolves to the bundled Mono.</li>
 <li><strong>Artifact names</strong>: ASCII <code>zDownloader3-*</code> only (no superscript <code>³</code>); release name dance dropped.</li>
+<li><strong>Linux title bars</strong>: desktop environments keep exactly one system title bar; standalone window managers such as Hyprland, sway, i3 and niri get none. zDownloader³ does not draw its own Linux caption.</li>
 </ul>
 
 <h4>Fixed</h4>
 <ul>
 <li><strong>Super key latched/stuck</strong> after moving a window between workspaces with <code>Super+1..9</code> on Wayland/Hyprland — mitigation via palette/top-bar focus handling.</li>
+</ul>
+
+<h4>Security</h4>
+<ul>
+<li><strong>Credential redaction at output boundaries</strong>: URL userinfo/query/fragment secrets, authorization/cookie headers, JSON/form fields, helper password/token flags, bearer tokens, helper stderr, panic messages, service errors, CLI output and automation/remote API list responses are redacted before they reach logs, the interface or reports. Regression tests and a source guard cover the boundaries.</li>
 </ul>
 
 <h3>[0.6.0-alpha.4] - 2026-11-17</h3>

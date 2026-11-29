@@ -36,10 +36,11 @@
 <li>✅ Packagizer: ordered rule chain (move/rename/destination; regex/extensions/size; <code>&lt;name&gt;</code>,<code>&lt;ext&gt;</code>,<code>&lt;index&gt;</code>,<code>&lt;min/max-size&gt;</code>, stop-after-rule) with the JD2 variable set (<code>&lt;packagename&gt;</code>, <code>&lt;simpledate:…&gt;</code>) and capture groups <code>$1..$9</code>,<code>${name}</code></li>
 <li>✅ Bottom docks both tabs: Download Overview + File Properties (downloads); Linkgrabber Overview + Package Properties (grabber)</li>
 <li>✅ Status strip: count/speed/debrid premium chips</li>
-<li>🔄 Property editors in the grabber package box (name, folder, password, extract/delete — present; parity polish pending)</li>
+<li>✅ Keyboard/a11y: named search + scope, command-palette dialog/buttons, dock groups/values/close buttons, grabber package group/status; toolbar/tree/list behavior retained</li>
+<li>✅ Property editors in the grabber package box: name/folder/password/extract/delete validation, keyboard-safe Enter/Escape, consistent extraction state, and bulk “Apply to all” settings without changing package names</li>
 <li>📋 Linkgrabber context menu JD2-flavored; column filter funnels in header (JD2&#x27;s filter drop-downs)</li>
-<li>📋 JD2-style caption (title bar: icon + title center, flat buttons) instead of the Breeze-style one</li>
-<li>📋 Speed meter as a real line graph (JD2&#x27;s meter), not just text</li>
+<li>✅ Linux title-bar policy: desktop environments keep one system title bar; standalone window managers such as Hyprland, sway, i3 and niri get none, with no client-drawn caption</li>
+<li>✅ Speed meter as a real line graph (JD2&#x27;s meter): 60 seconds of combined download speed, sampled twice per second and auto-scaled</li>
 </ul>
 
 <h3>Engine &amp; download workflow</h3>
@@ -49,7 +50,7 @@
 <li>✅ aria2 idea set aside — engine kept native</li>
 <li>✅ End-to-end happy path verified: <code>http://127.0.0.1:8123/notes.pdf</code> → 6 MB → correct category dir, correct bytes</li>
 <li>✅ Linkgrabber handles video links: YouTube/Vimeo/… pages (yt-dlp downloads them, one quality for the whole grab), playlist/channel links routed to the video window&#x27;s entry checklist</li>
-<li>📋 Multi-mirror list handling UI (JD2 shows &quot;all mirrors&quot; per download)</li>
+<li>✅ Multi-mirror UI: File Properties → Mirrors… adds/removes/enables alternative addresses and switches the active URL while preserving the old one; mirrors persist with the download</li>
 <li>📋 Reconnect (router IP change) — low demand; scoped out until a user asks (options → Reconnect analog absent)</li>
 </ul>
 
@@ -60,7 +61,7 @@
 <li>✅ Apply-at-add-time in the grabber + &quot;Apply to list&quot;</li>
 <li>📋 Priority action (needs engine support: ordering by priority)</li>
 <li>📋 Destination regex variable groups across rules (e.g., move renamed archive to subfolder named by group)</li>
-<li>📋 Built-in starter rule packs (archives → <code>Archives</code>, videos → <code>Videos</code>, …) as templates in the dialog</li>
+<li>✅ Built-in starter rule packs (Archives, Videos, Music, Programs, Documents) with preview, one-click append and duplicate detection</li>
 </ul>
 
 <h3>Trust &amp; safety</h3>
@@ -68,7 +69,7 @@
 <ul>
 <li>✅ Packagizer regexes are inert-on-compile-fail; no panic paths; rename never produces empty name</li>
 <li>✅ &quot;..&quot; refused in destination payloads</li>
-<li>🔄 Credential handling: debrid/site logins already <code>keychain:</code>-backed; audit AD-hoc logging for leaks of cookies/passwords in UI/log outputs</li>
+<li>✅ Credential handling: debrid/site logins are <code>keychain:</code>-backed; logs/UI/CLI/API/crash/helper boundaries redact cookies, passwords and tokens</li>
 <li>📋 Plugin sandbox (in-process, untrusted) — if and when a plugin system lands, it must not be JVM-in-process like JD2&#x27;s</li>
 <li>📋 SubConfiguration-style obfuscation deliberately not carried forward</li>
 </ul>
@@ -76,18 +77,20 @@
 <h3>Packaging &amp; release</h3>
 
 <ul>
-<li>✅ <code>tools/installer/build-linux.sh</code> in place (script), not yet run locally (no <code>pwsh</code>/<code>rpmbuild</code>/<code>dpkg-deb</code> on this host without sudo)</li>
-<li>📋 <code>.deb</code> / <code>.rpm</code> / AppImage built by CI, not by hand (GitHub Actions)</li>
-<li>📋 Nightlies (<code>nightly</code> branch) built automatically</li>
+<li>✅ <code>tools/installer/build-linux.sh</code> runs in Release CI on Ubuntu 22.04 x86_64 and ARM64; its <code>.deb</code> and AppImage are smoke-tested on the runner that built them</li>
+<li>✅ Linux <code>.deb</code>, AppImage, <code>.zsync</code> and debug symbols built by CI, with ASCII <code>zDownloader3-*</code> names and one <code>SHA256SUMS.txt</code></li>
+<li>✅ <code>nightly</code> branch: the Nightly workflow queues Release on every push and daily at 03:17 UTC; artifacts only, no release or store upload</li>
 <li>📋 Snap/Flatpak community packaging</li>
-<li>🔄 Fork prebuilt binaries via GitHub releases (once CI green)</li>
+<li>✅ Fork prebuilt binaries via GitHub prereleases (alpha — for testing only)</li>
 </ul>
 
 <h3>Upstream maintenance</h3>
 
 <ul>
-<li>📋 Periodic upstream merge (every minor release): verify fork keeps compiling; fork-only files: <code>crates/app/assets/themes/jdownloader*</code>, <code>crates/app/assets/themes/jdownloader/icons/</code>, fork-added modules (<code>packagizer.rs</code>, <code>dock.rs</code>), <code>docs/fork-roadmap.md</code>, <code>NOTICE.md</code></li>
-<li>📋 Mirror test: every upstream test still passes (fork commits <code>g</code> must not break existing tests)</li>
+<li>✅ Reviewed upstream-sync process: integration branch, recorded snapshot baseline, conflict decisions, PR evidence, maintainer/agent review and up-to-date PR checklist (<code>docs/upstream-merge.md</code>)</li>
+<li>✅ Real divergence inventory: fork-only/fork-heavy code, Linux-only removals, critical invariants and protecting tests (<code>docs/fork-divergence.md</code>)</li>
+<li>✅ Compiler-enumerated active Rust test-preservation guard with self-tests and reasoned exceptions; x86_64 CI runs it on the PR merge ref</li>
+<li>📋 Enable the <code>fork</code> branch ruleset in GitHub (one-time maintainer setup; exact settings and required checks are in <code>docs/upstream-merge.md</code>)</li>
 </ul>
 
 <h3>Guardrails</h3>

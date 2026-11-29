@@ -5,6 +5,10 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [0.6.0-alpha.5] - 2026-11-29
+
+Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.
+
 ### Added
 - **Command palette (search bar is primary command discovery)**: full-width VSCodium-style search bar above the toolbar; type a command (e.g. `theme`, `sort`) and matches show as `category: option` rows (`Theme: Adwaita`) under the field in a capped foreground Area — never off-screen, never in the categories space. Two-pane Shape B: groups + counts left, commands/options right; Up/Down/Left/Right/Enter/Esc navigate; breadcrumb command search (`View → Theme`, `Arrange files`) with fuzzy/prefix/subsequence scoring; `…and {n} more…` footer; Esc clears.
 - **Palette focus fix for Wayland/Hyprland**: no every-frame focus steal on the search field — focus on click or while search text is present (`palette_open`), reducing the Super key latch stuck after `Super+1..9` workspace switches.
