@@ -72,10 +72,10 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `model.rs`, `properties.rs`, `app.rs`.
 - Done: user sees/controls mirrors; the engine keeps using the selected `Item::url` (no parallel mirror load-balancing).
 
-### P3.4 JD2-style caption/title bar
-- Scope: icon + centered title + flat buttons; Linux CSD/SSD choice; theme-aware.
-- Files: `chrome.rs`, window/platform code.
-- Done: JD2-like caption, no Wayland regressions.
+### P3.4 JD2-style caption/title bar — ✅ done
+- Scope: Linux desktop environments keep exactly one system title bar; standalone window managers such as Hyprland, sway, i3 and niri get none. No client-drawn Linux caption.
+- Files: `unix.rs`, `main.rs`.
+- Done: the desktop environment is detected once at window creation; window management stays with the desktop environment or compositor.
 
 ## P4 — Quality/health
 

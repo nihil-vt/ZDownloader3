@@ -17,7 +17,7 @@ Legend: ✅ done in fork · 🔄 in progress · 📋 planned · ⚠️ blocked /
 - ✅ Keyboard/a11y: named search + scope, command-palette dialog/buttons, dock groups/values/close buttons, grabber package group/status; toolbar/tree/list behavior retained
 - ✅ Property editors in the grabber package box: name/folder/password/extract/delete validation, keyboard-safe Enter/Escape, consistent extraction state, and bulk “Apply to all” settings without changing package names
 - 📋 Linkgrabber context menu JD2-flavored; column filter funnels in header (JD2's filter drop-downs)
-- 📋 JD2-style caption (title bar: icon + title center, flat buttons) instead of the Breeze-style one
+- ✅ Linux title-bar policy: desktop environments keep one system title bar; standalone window managers such as Hyprland, sway, i3 and niri get none, with no client-drawn caption
 - ✅ Speed meter as a real line graph (JD2's meter): 60 seconds of combined download speed, sampled twice per second and auto-scaled
 
 ## Engine & download workflow

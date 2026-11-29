@@ -22,6 +22,7 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 - **Linkgrabber package editor**: package-name/path validation disables Start until fixed; Enter commits a field instead of starting downloads; Escape leaves the editor before closing the window; deleting archives is cleared when extraction is off; **Apply to all** bulk-copies folder/password/archive settings without changing package names.
 - **Interface font on Linux**: bundled JetBrains Mono (OFL), matching the fork's look; Tahoma fallback resolves to the bundled Mono.
 - **Artifact names**: ASCII `zDownloader3-*` only (no superscript `³`); release name dance dropped.
+- **Linux title bars**: desktop environments keep exactly one system title bar; standalone window managers such as Hyprland, sway, i3 and niri get none. zDownloader³ does not draw its own Linux caption.
 
 ### Fixed
 - **Super key latched/stuck** after moving a window between workspaces with `Super+1..9` on Wayland/Hyprland — mitigation via palette/top-bar focus handling.

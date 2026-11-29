@@ -1235,6 +1235,16 @@ fn window_manager_session(desktop: &str) -> bool {
     !desktop.split(':').any(|d| DESKTOPS.contains(&d))
 }
 
+/// The current Linux session is a standalone window manager rather than a desktop environment.
+/// Those sessions get no client decorations; desktop environments keep their one system title bar.
+#[cfg(target_os = "linux")]
+pub(crate) fn is_window_manager_session() -> bool {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP")
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    window_manager_session(&desktop)
+}
+
 /// One GSettings key's value, unquoted (`gsettings get`); None without gsettings or the schema.
 #[cfg(target_os = "linux")]
 fn gsetting(schema: &str, key: &str) -> Option<String> {
