@@ -57,7 +57,7 @@ class TestGuardTests(unittest.TestCase):
 
     def test_artifact_identity_is_stable_across_worktrees(self):
         message = {
-            "package_id": "path+file:///tmp/base#mdm-app@0.6.0-alpha.5",
+            "package_id": "path+file:///tmp/base#mdm-app@0.6.0-beta.1",
             "target": {
                 "name": "zdownloader3",
                 "kind": ["bin"],

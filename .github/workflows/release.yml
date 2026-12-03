@@ -251,7 +251,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MDM_RELEASE_KEY: ${{ secrets.MDM_RELEASE_KEY }}
-          IS_PRERELEASE: ${{ contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}
+          IS_PRERELEASE: ${{ contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
         shell: pwsh
         run: |
           # One SHA256SUMS.txt for every file (each build wrote its own).

@@ -5,6 +5,10 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [0.6.0-beta.1] - 2026-12-03
+
+Beta — for testing. Not marked as a GitHub prerelease; auto-update is unsigned in this fork (no MDM_RELEASE_KEY), so install updates manually.
+
 ### Added
 - **Actionable error surfaces (P4.2)**: failed downloads show Copy error/Open log/Open address actions in the list context menu and progress dialog; failed grabber links offer Open in browser/Copy error/Open log; extraction failures show a dialog with Copy error/Open log/Extract again.
 - **Robust import/export (P4.3)**: versioned `zdownloader3-export` v1 JSON bundles for MDM state and grabber packages; import validates version/kind/input and merges with duplicate URL conflict handling.

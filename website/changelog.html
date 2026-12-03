@@ -26,6 +26,22 @@
 
 <h3>[Unreleased]</h3>
 
+<h3>[0.6.0-beta.1] - 2026-12-03</h3>
+
+<p>Beta — for testing. Not marked as a GitHub prerelease; auto-update is unsigned in this fork (no MDM_RELEASE_KEY), so install updates manually.</p>
+
+<h4>Added</h4>
+<ul>
+<li><strong>Actionable error surfaces (P4.2)</strong>: failed downloads show Copy error/Open log/Open address actions in the list context menu and progress dialog; failed grabber links offer Open in browser/Copy error/Open log; extraction failures show a dialog with Copy error/Open log/Extract again.</li>
+<li><strong>Robust import/export (P4.3)</strong>: versioned <code>zdownloader3-export</code> v1 JSON bundles for MDM state and grabber packages; import validates version/kind/input and merges with duplicate URL conflict handling.</li>
+<li><strong>More built-in themes</strong>: Catppuccin Mocha, Catppuccin Latte, Nord, Dracula, Gruvbox Dark, Gruvbox Light, Solarized Dark, Solarized Light, Tokyo Night.</li>
+</ul>
+
+<h4>Fixed</h4>
+<ul>
+<li><strong>Disk test env robustness</strong>: tolerate sysinfo/tmpfs fs-name mismatch in <code>disk::tests::finds_the_volume_of_a_real_path</code> while keeping free-space checks.</li>
+</ul>
+
 <h3>[0.6.0-alpha.5] - 2026-11-29</h3>
 
 <p>Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.</p>
