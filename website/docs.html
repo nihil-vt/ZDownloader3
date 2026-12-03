@@ -3,57 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="shortcut icon" href="assets/icon.png">
-<title>docs — zDownloader³</title>
+<meta name="description" content="zDownloader³ documentation: fork docs, upstream docs, CLI, and known gaps.">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Docs — zDownloader³</title>
 <link rel="stylesheet" href="style.css">
-<script>(function(){var key='theme',root=document.documentElement,stored=localStorage.getItem(key);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(dark)root.dataset.theme='dark';document.addEventListener('DOMContentLoaded',function(){var btn=document.getElementById('theme-toggle');if(!btn)return;btn.textContent=dark?'☀️ light':'🌙 dark';btn.addEventListener('click',function(){var isDark=root.dataset.theme==='dark';if(isDark){root.removeAttribute('data-theme');localStorage.setItem(key,'light');btn.textContent='🌙 dark';}else{root.dataset.theme='dark';localStorage.setItem(key,'dark');btn.textContent='☀️ light';}});});})();</script>
 </head>
 <body>
-<main>
-<header class="site-head">
-  <h1 class="product">docs</h1>
-  <button id="theme-toggle" class="theme-toggle" aria-label="toggle dark mode">🌙 dark</button>
-  <p class="tagline">fork differences first; everything upstream still applies.</p>
-</header>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <nav class="site-nav" aria-label="Primary">
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html" aria-label="zDownloader³ home">
+        <img src="assets/icon.png" alt="" width="34" height="34">
+        <span>zDownloader<sup>3</sup></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="why.html">Why</a></li>
+        <li><a href="docs.html" aria-current="page">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a class="nav-cta" href="https://github.com/nihil-vt/ZDownloader3/releases">Download</a></li>
+      </ul>
+    </div>
+  </nav>
 
-<hr class="chunk">
+  <main id="content">
+    <section class="page-hero">
+      <div class="shell">
+        <p class="section-kicker">Documentation</p>
+        <h1>Fork differences first.</h1>
+        <p>Start with the zD³ fork docs, then use upstream MDM docs where behavior still applies.</p>
+      </div>
+    </section>
 
-<div class="section">
-  <h2>fork-specific documentation</h2>
-  <ul>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/NOTICE.md">NOTICE</a> — provenance and attribution</li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/fork-roadmap.md">fork roadmap</a> — what this fork owns vs what it inherits</li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/gap-plan.md">gap plan</a> — JD2 vs MDM: what we port, what we skip</li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/packagizer.md">packagizer</a> — rules and variables</li>
-  </ul>
-</div>
+    <section class="section-block" style="padding-top:0">
+      <div class="shell stack">
+        <div class="split">
+          <article class="glass panel">
+            <p class="section-kicker">Fork docs</p>
+            <h3>zD³-specific</h3>
+            <ul>
+              <li><a href="https://github.com/nihil-vt/ZDownloader3/blob/fork/NOTICE.md">NOTICE</a> — provenance and attribution</li>
+              <li><a href="https://github.com/nihil-vt/ZDownloader3/blob/fork/docs/fork-roadmap.md">Fork roadmap</a> — what the fork owns vs inherits</li>
+              <li><a href="https://github.com/nihil-vt/ZDownloader3/blob/fork/docs/gap-plan.md">Gap plan</a> — JD2 vs MDM: port, skip, defer</li>
+              <li><a href="https://github.com/nihil-vt/ZDownloader3/blob/fork/docs/packagizer.md">Packagizer</a> — rules and variables</li>
+            </ul>
+          </article>
+          <article class="glass panel">
+            <p class="section-kicker">Upstream docs</p>
+            <h3>MDM behavior that still applies</h3>
+            <ul>
+              <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/getting-started.md">Getting started</a></li>
+              <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/adding-downloads.md">Adding downloads</a></li>
+              <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/link-grabber.md">Link grabber</a></li>
+              <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/queues-and-scheduler.md">Queues &amp; scheduler</a></li>
+              <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/command-line.md">Command line</a></li>
+              <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/troubleshooting.md">Troubleshooting</a></li>
+            </ul>
+          </article>
+        </div>
 
-<div class="section">
-  <h2>from upstream (verbatim applies)</h2>
-  <ul>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/getting-started.md">getting started</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/adding-downloads.md">adding downloads</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/link-grabber.md">link grabber</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/queues-and-scheduler.md">queues &amp; scheduler</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/download-list.md">the list</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/keyboard-shortcuts.md">keyboard shortcuts</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/troubleshooting.md">troubleshooting</a></li>
-    <li><a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/command-line.md">command line</a></li>
-  </ul>
-</div>
+        <article class="glass panel">
+          <p class="section-kicker">Current status</p>
+          <h3>Known fork gaps</h3>
+          <ul>
+            <li><strong>Browser extension</strong>: unpacked/manual install flow may still be rough; check releases and docs for the current packaging state.</li>
+            <li><strong>CLI</strong>: <code>zdownloader3-cli</code> is the headless downloader; see upstream command-line docs for the base surface.</li>
+            <li><strong>Packages</strong>: Linux beta releases ship <code>.deb</code> and AppImage artifacts; verify the latest release page for current formats.</li>
+            <li><strong>Self-update</strong>: disabled in this fork. Install updates manually from GitHub Releases.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
 
-<div class="section">
-  <h2>known fork gaps vs upstream docs</h2>
-  <ul>
-    <li>The browser extension is unpacked-only; install <code>zdownloader3-nmhost</code> + the browser's <code>Set up browser integration</code> toggle by hand until fork-hosted .xpi/.crx exists.</li>
-    <li><code>zdownloader3-cli</code> — the headless downloader; see upstream's <a href="https://github.com/anefzaoui/misterdownloadmanager/blob/master/docs/command-line.md">command line</a> (the CLI surface is upstream's, unchanged).</li>
-    <li><code>cargo install --path crates/app</code> — that's all you get; no <code>.deb</code>/<code>.rpm</code>/<code>AppImage</code> yet in fork releases.</li>
-    <li>Self-update is disabled. <code>cargo install --path crates/app</code> again after each merge.</li>
-  </ul>
-</div>
-
-<footer class="footer"><a href="index.html">← home</a> · <a href="why.html">why this fork</a> · <a href="roadmap.html">roadmap</a> · <a href="changelog.html">changelog</a></footer>
-
-</main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand"><img src="assets/icon.png" alt="" width="22" height="22"><span>zDownloader³</span></div>
+      <ul class="footer-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="why.html">Why</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/nihil-vt/ZDownloader3">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>

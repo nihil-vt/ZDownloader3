@@ -3,22 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="shortcut icon" href="assets/icon.png">
+<meta name="description" content="What changed in each release.">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <title>Changelog — zDownloader³</title>
 <link rel="stylesheet" href="style.css">
-<script>(function(){var key='theme',root=document.documentElement,stored=localStorage.getItem(key);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(dark)root.dataset.theme='dark';document.addEventListener('DOMContentLoaded',function(){var btn=document.getElementById('theme-toggle');if(!btn)return;btn.textContent=dark?'☀️ light':'🌙 dark';btn.addEventListener('click',function(){var isDark=root.dataset.theme==='dark';if(isDark){root.removeAttribute('data-theme');localStorage.setItem(key,'light');btn.textContent='🌙 dark';}else{root.dataset.theme='dark';localStorage.setItem(key,'dark');btn.textContent='☀️ light';}});});})();</script>
 </head>
 <body>
-<main>
-<header class="site-head">
-  <h1 class="product">Changelog</h1>
-  <button id="theme-toggle" class="theme-toggle" aria-label="toggle dark mode">🌙 dark</button>
-  <p class="tagline">The fork's ledger.</p>
-</header>
-
-<hr class="chunk">
-
-<div class="section">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <nav class="site-nav" aria-label="Primary">
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html" aria-label="zDownloader³ home">
+        <img src="assets/icon.png" alt="" width="34" height="34">
+        <span>zDownloader<sup>3</sup></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="why.html">Why</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html" aria-current="page">Changelog</a></li>
+        <li><a class="nav-cta" href="https://github.com/nihil-vt/ZDownloader3/releases">Download</a></li>
+      </ul>
+    </div>
+  </nav>
+  <main id="content">
+    <section class="page-hero">
+      <div class="shell">
+        <p class="section-kicker">Release notes</p>
+        <h1>Changelog</h1>
+        <p>What changed in each release.</p>
+      </div>
+    </section>
+    <section class="section-block" style="padding-top:0">
+      <div class="shell">
+        <article class="glass prose prose-card">
 <h2>Changelog</h2>
 
 <p>Each release&#x27;s notes on GitHub come from its section here (<code>## [X.Y.Z]</code>, see</p>
@@ -415,7 +435,6 @@
 <li>Left click on the tray icon now toggles the main window: hidden or minimized shows it again, in front hides it to the tray, and behind other windows brings it forward (it only ever showed it, so clicking while the window was visible did nothing). On Windows it goes by what covers the window, so it works with the icon under the taskbar&#x27;s ^ too.</li>
 <li>A download started in the browser (a video&#x27;s download button, a link, a magnet or .torrent) now opens only its dialog when the main window is hidden or minimized, instead of always bringing the full window up.</li>
 </ul>
-
 
 <h3>[0.5.2] - 2026-11-09</h3>
 
@@ -2496,9 +2515,22 @@
 <ul>
 <li><strong>Help</strong> opens the <a href="docs/README.md">user guide and tutorials</a>.</li>
 </ul>
-
-</div>
-<footer class="footer"><a href="index.html">← home</a> · <a href="why.html">why this fork</a> · <a href="docs.html">docs</a> · <a href="roadmap.html">roadmap</a> · <a href="changelog.html">changelog</a></footer>
-</main>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand"><img src="assets/icon.png" alt="" width="22" height="22"><span>zDownloader³</span></div>
+      <ul class="footer-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="why.html">Why</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/nihil-vt/ZDownloader3">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>

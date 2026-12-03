@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the two data pages of the fork site from Markdown sources in ../docs."""
+"""Render roadmap and changelog pages from Markdown sources."""
 import html
 import pathlib
 import re
@@ -7,47 +7,97 @@ import re
 ROOT = pathlib.Path(__file__).parent.parent
 DST = pathlib.Path(__file__).parent
 
+NAV = """  <a class="skip-link" href="#content">Skip to content</a>
+  <nav class="site-nav" aria-label="Primary">
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html" aria-label="zDownloader³ home">
+        <img src="assets/icon.png" alt="" width="34" height="34">
+        <span>zDownloader<sup>3</sup></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="why.html"{why}>Why</a></li>
+        <li><a href="docs.html"{docs}>Docs</a></li>
+        <li><a href="roadmap.html"{roadmap}>Roadmap</a></li>
+        <li><a href="changelog.html"{changelog}>Changelog</a></li>
+        <li><a class="nav-cta" href="https://github.com/nihil-vt/ZDownloader3/releases">Download</a></li>
+      </ul>
+    </div>
+  </nav>"""
+
 HEADER = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="shortcut icon" href="assets/icon.svg">
+<meta name="description" content="{description}">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <title>{title} — zDownloader³</title>
 <link rel="stylesheet" href="style.css">
-<script>(function(){{var key='theme',root=document.documentElement,stored=localStorage.getItem(key);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(dark)root.dataset.theme='dark';document.addEventListener('DOMContentLoaded',function(){{var btn=document.getElementById('theme-toggle');if(!btn)return;btn.textContent=dark?'☀️ light':'🌙 dark';btn.addEventListener('click',function(){{var isDark=root.dataset.theme==='dark';if(isDark){{root.removeAttribute('data-theme');localStorage.setItem(key,'light');btn.textContent='🌙 dark';}}else{{root.dataset.theme='dark';localStorage.setItem(key,'dark');btn.textContent='☀️ light';}}}});}});}})();</script>
 </head>
 <body>
-<main>
-<header class="site-head">
-  <h1 class="product">{title}</h1>
-  <button id="theme-toggle" class="theme-toggle" aria-label="toggle dark mode">🌙 dark</button>
-  <p class="tagline">{blurb}</p>
-</header>
-
-<hr class="chunk">
-
-<div class="section">
+{nav}
+  <main id="content">
+    <section class="page-hero">
+      <div class="shell">
+        <p class="section-kicker">{kicker}</p>
+        <h1>{title}</h1>
+        <p>{blurb}</p>
+      </div>
+    </section>
+    <section class="section-block" style="padding-top:0">
+      <div class="shell">
+        <article class="glass prose prose-card">
 """
-FOOTER = """
-</div>
-<footer class="footer"><a href="index.html">← home</a> · <a href="why.html">why this fork</a> · <a href="docs.html">docs</a> · <a href="roadmap.html">roadmap</a> · <a href="changelog.html">changelog</a></footer>
-</main>
+
+FOOTER = """        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand"><img src="assets/icon.png" alt="" width="22" height="22"><span>zDownloader³</span></div>
+      <ul class="footer-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="why.html">Why</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/nihil-vt/ZDownloader3">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>
 """
 
+
 def md_to_html(md: str) -> str:
     out = []
+    in_code = False
+    code_lines = []
     for raw in md.split("\n"):
-        line = raw.rstrip()
+        line = raw.rstrip("\n")
+        if line.strip().startswith("```"):
+            if in_code:
+                out.append("<pre><code>" + html.escape("\n".join(code_lines)) + "</code></pre>")
+                code_lines = []
+                in_code = False
+            else:
+                in_code = True
+            continue
+        if in_code:
+            code_lines.append(line)
+            continue
         if not line.strip():
             out.append("")
             continue
         m = re.match(r"^(#{1,4})\s+(.*)$", line)
         if m:
-            level = len(m.group(1)) + 1  # shifted: h2 under our page h1
-            out.append(f"<h{level}>{html.escape(m.group(2))}</h{level}>")
+            level = min(len(m.group(1)) + 1, 6)
+            out.append(f"<h{level}>{render_inline(m.group(2))}</h{level}>")
             continue
         if line.startswith("> "):
             out.append(f"<blockquote><p>{render_inline(line[2:])}</p></blockquote>")
@@ -55,11 +105,19 @@ def md_to_html(md: str) -> str:
         if re.match(r"^- ", line):
             out.append(f"<li>{render_inline(line[2:])}</li>")
             continue
+        if re.match(r"^\d+\.\s+", line):
+            item = re.sub(r"^\d+\.\s+", "", line)
+            out.append(f"<oli>{render_inline(item)}</oli>")
+            continue
         out.append(f"<p>{render_inline(line)}</p>")
+    if in_code:
+        out.append("<pre><code>" + html.escape("\n".join(code_lines)) + "</code></pre>")
     text = "\n".join(out)
-    text = re.sub(r"(?:<li>.*</li>\n)+", lambda m: "<ul>\n" + m.group(0) + "</ul>\n", text)
-    text = re.sub(r"<blockquote>", "<blockquote>", text)
+    text = re.sub(r"(?:<li>.*?</li>\n?)+", lambda m: "<ul>\n" + m.group(0) + "</ul>\n", text, flags=re.DOTALL)
+    text = re.sub(r"(?:<oli>.*?</oli>\n?)+", lambda m: "<ol>\n" + m.group(0).replace("<oli>", "<li>").replace("</oli>", "</li>") + "</ol>\n", text, flags=re.DOTALL)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return text
+
 
 def render_inline(text: str) -> str:
     text = html.escape(text)
@@ -68,12 +126,19 @@ def render_inline(text: str) -> str:
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
     return text
 
+
 pages = [
-    ("roadmap.html", "Roadmap", "What the fork owns, what it inherits, what ships when.", ROOT / "docs" / "fork-roadmap.md", "What the fork owns, what it inherits, what ships when."),
-    ("changelog.html", "Changelog", "The fork's ledger.", ROOT / "CHANGELOG.md", "The fork's ledger."),
+    ("roadmap.html", "Roadmap", "Fork roadmap", "What the fork owns, what it inherits, what ships when.", ROOT / "docs" / "fork-roadmap.md", "roadmap"),
+    ("changelog.html", "Changelog", "Release notes", "What changed in each release.", ROOT / "CHANGELOG.md", "changelog"),
 ]
-for name, title, blurb, src, bl in pages:
+for name, title, kicker, blurb, src, current in pages:
+    nav = NAV.format(
+        why=' aria-current="page"' if current == "why" else "",
+        docs=' aria-current="page"' if current == "docs" else "",
+        roadmap=' aria-current="page"' if current == "roadmap" else "",
+        changelog=' aria-current="page"' if current == "changelog" else "",
+    )
     body = md_to_html(src.read_text(encoding="utf-8"))
-    page = HEADER.format(title=title, blurb=bl) + body + FOOTER
+    page = HEADER.format(title=title, kicker=kicker, blurb=blurb, nav=nav, description=blurb) + body + FOOTER
     (DST / name).write_text(page, encoding="utf-8")
     print("wrote", name)

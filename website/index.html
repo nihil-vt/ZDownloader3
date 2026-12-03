@@ -3,86 +3,176 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="zDownloader³ — JD2-shaped downloads for Linux. Open source, GPL-3.0, no account, no ads.">
-<link rel="shortcut icon" href="assets/icon.png">
-<title>zDownloader³</title>
+<meta name="description" content="zDownloader³ — a JD2-shaped download manager for Linux. Open source, GPL-3.0, no account, no ads.">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>zDownloader³ — JD2-shaped downloads for Linux</title>
 <link rel="stylesheet" href="style.css">
-<script>(function(){var key='theme',root=document.documentElement,stored=localStorage.getItem(key);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(dark)root.dataset.theme='dark';document.addEventListener('DOMContentLoaded',function(){var btn=document.getElementById('theme-toggle');if(!btn)return;btn.textContent=dark?'☀️ light':'🌙 dark';btn.addEventListener('click',function(){var isDark=root.dataset.theme==='dark';if(isDark){root.removeAttribute('data-theme');localStorage.setItem(key,'light');btn.textContent='🌙 dark';}else{root.dataset.theme='dark';localStorage.setItem(key,'dark');btn.textContent='☀️ light';}});});})();</script>
 </head>
 <body>
-<main>
-<header class="site-head">
-  <h1 class="product">zDownloader<sup>3</sup></h1>
-  <button id="theme-toggle" class="theme-toggle" aria-label="toggle dark mode">🌙 dark</button>
-  <p class="tagline">JD2-shaped downloads for Linux. Open source. No ads.</p>
-  <p class="note"><strong>Alpha — for testing only.</strong> Pre-release. Expect crashes, missing features and rough packaging. Do not use for important downloads. Report issues on the <a href="https://github.com/nihil-vt/ZDownloader3/issues">issue tracker</a>.</p>
-</header>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <nav class="site-nav" aria-label="Primary">
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html" aria-label="zDownloader³ home">
+        <img src="assets/icon.png" alt="" width="34" height="34">
+        <span>zDownloader<sup>3</sup></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="why.html">Why</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a class="nav-cta" href="https://github.com/nihil-vt/ZDownloader3/releases">Download</a></li>
+      </ul>
+    </div>
+  </nav>
 
-<img class="brand" src="assets/banner.svg" alt="zDownloader³">
+  <main id="content">
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <p class="eyebrow">Linux · Open source · GPL-3.0</p>
+          <h1>Downloads, <span class="accent">shaped like JD2.</span></h1>
+          <p class="hero-lead">zDownloader³ is a Linux-native download manager with a link grabber, packagizer, segmented engine, and a clean dark interface. No account, no ads, no telemetry.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/nihil-vt/ZDownloader3/releases">Get beta release</a>
+            <a class="btn btn-ghost" href="https://github.com/nihil-vt/ZDownloader3">View source</a>
+          </div>
+          <ul class="hero-meta" aria-label="Highlights">
+            <li>Beta for testing</li>
+            <li>Linux x64 + ARM64</li>
+            <li>Rust / egui</li>
+          </ul>
+        </div>
+        <div class="hero-visual">
+          <div class="glass-frame">
+            <img src="assets/banner.svg" alt="zDownloader³ application preview" width="1200" height="630">
+          </div>
+        </div>
+      </div>
+    </section>
 
-<hr class="chunk">
+    <section class="section-block">
+      <div class="shell">
+        <div class="callout">
+          <strong>Beta — for testing.</strong> Expect rough edges and report issues on the <a href="https://github.com/nihil-vt/ZDownloader3/issues">issue tracker</a>. Do not trust it with downloads you cannot afford to lose.
+        </div>
+      </div>
+    </section>
 
-<div class="toc"><ol>
-  <li><a href="#features">what it does</a></li>
-  <li><a href="#grab">the link grabber</a></li>
-  <li><a href="#install">install</a></li>
-  <li><a href="#license">license</a></li>
-  <li><a href="why.html">why this fork</a></li>
-  <li><a href="docs.html">docs</a></li>
-  <li><a href="roadmap.html">roadmap</a></li>
-  <li><a href="changelog.html">changelog</a></li>
-</ol></div>
+    <section class="section-block" id="features">
+      <div class="shell">
+        <div class="section-head">
+          <p class="section-kicker">What it does</p>
+          <h2>Built for the grab-and-queue workflow.</h2>
+          <p>The familiar JD2-shaped flow, rebuilt as a native Linux app with a modern dark UI and a fast Rust engine.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="glass glass-card feature-card">
+            <div class="icon" aria-hidden="true">⬡</div>
+            <h3>Link grabber</h3>
+            <p>Paste or drop a pile of links, group them into packages, tick what you want, and start the queue.</p>
+          </article>
+          <article class="glass glass-card feature-card">
+            <div class="icon" aria-hidden="true">⟐</div>
+            <h3>Packagizer</h3>
+            <p>Rename, move, and set destinations by rules, variables, and regex. Write once, apply on every add.</p>
+          </article>
+          <article class="glass glass-card feature-card">
+            <div class="icon" aria-hidden="true">▤</div>
+            <h3>Segmented engine</h3>
+            <p>Chunked HTTP/1.1, resume across restarts, per-host limits, checksums, and careful error handling.</p>
+          </article>
+          <article class="glass glass-card feature-card">
+            <div class="icon" aria-hidden="true">◈</div>
+            <h3>Debrid &amp; torrents</h3>
+            <p>Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid sidebars, plus magnet and .torrent support.</p>
+          </article>
+          <article class="glass glass-card feature-card">
+            <div class="icon" aria-hidden="true">⌘</div>
+            <h3>CLI &amp; automation</h3>
+            <p>Headless downloads, video/torrent commands, and a small local API for scripts and automation.</p>
+          </article>
+          <article class="glass glass-card feature-card">
+            <div class="icon" aria-hidden="true">▣</div>
+            <h3>Linux-first</h3>
+            <p>XDG paths, fontconfig, native tray behavior, and one Rust binary. No Java runtime.</p>
+          </article>
+        </div>
+      </div>
+    </section>
 
-<div class="section" id="features">
-  <h2>features</h2>
-  <ul>
-    <li><strong>link grabber</strong> — paste or drop a pile of links, get packages with tickboxes</li>
-    <li><strong>packagizer</strong> — rename / move / set destination by regex, variable, index; stop-after-rule</li>
-    <li><strong>segmented engine</strong> — chunked HTTP/1.1, resume across restarts, per-host cap, checksums</li>
-    <li><strong>debrid</strong> — Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid sidebars</li>
-    <li><strong>torrents</strong> — magnet + .torrent, piece selection</li>
-    <li><strong>linux-first</strong> — XDG paths, fontconfig, native tray, one Rust binary</li>
-    <li><strong>CLI / automation</strong> — a headless downloader: <code>zdownloader3-cli get https://…</code> downloads without the window; a small automation API (<code>api on</code> → <code>status</code>, <code>start</code>, <code>pause</code>, <code>remove</code>, <code>delete</code>) for scripts</li>
-  </ul>
-</div>
+    <section class="section-block" id="grab">
+      <div class="shell split">
+        <article class="glass panel">
+          <p class="section-kicker">Link grabber</p>
+          <h3>Collect first. Download deliberately.</h3>
+          <p>Drop links into the grabber, inspect packages, pick quality/options, and send only what you want to the queue. Rules can collapse by folder, archive part, or filename pattern.</p>
+          <p><strong>Packagizer</strong> handles the repeatable surgery: rename, reroute, set destination, stop after rule.</p>
+        </article>
+        <article class="glass panel">
+          <p class="section-kicker">CLI</p>
+          <h3>No window required.</h3>
+          <pre><code><span class="g">$</span> zdownloader3-cli get https://example.com/file.zip
+<span class="g">$</span> zdownloader3-cli resume .state
+<span class="g">$</span> zdownloader3-cli video-info https://...
+<span class="g">$</span> zdownloader3-cli api on &amp;&amp; zdownloader3-cli status</code></pre>
+        </article>
+      </div>
+    </section>
 
-<div class="section">
-  <h2>cli, no window</h2>
-  <ul>
-    <li><code>zdownloader3-cli get https://…</code> — direct download, progress bar, exit code</li>
-    <li><code>zdownloader3-cli resume .state</code> — continue an interrupted download</li>
-    <li><code>zdownloader3-cli video-get / video-info</code> — yt-dlp video with verified install</li>
-    <li><code>zdownloader3-cli torrent-get / torrent-info</code> — magnet + .torrent</li>
-    <li><code>zdownloader3-cli api on &amp;&amp; zdownloader3-cli status</code> — the running app's JSON view (status, pause, start, remove, delete)</li>
-  </ul>
-</div>
-
-<div class="section" id="grab">
-  <h2>the link grabber</h2>
-  <p>5 links land in two packages, <code>Documents (2 files)</code> and <code>Videos (3 files)</code>. Tick them, press <span class="kbd">Enter</span>, and the queue starts.</p>
-  <p>Rules for collapsing by folder, by archive part, by filename pattern — that's the Packagizer. You write it once, it applies on every add.</p>
-</div>
-
-<div class="section" id="install">
-  <h2>install</h2>
-  <pre><code><span class="g">$</span> git clone https://github.com/anefzaoui/misterdownloadmanager zDownloader³
-<span class="g">$</span> cd zDownloader³
+    <section class="section-block" id="install">
+      <div class="shell">
+        <div class="glass install-block">
+          <p class="section-kicker">Install</p>
+          <h2 style="font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-0.03em;margin:.25rem 0 .75rem">Get the beta, or build from source.</h2>
+          <p class="muted">Linux packages are published on GitHub Releases. For source builds, you need Rust and a C compiler.</p>
+          <div class="hero-actions" style="margin-top:1.25rem;margin-bottom:0">
+            <a class="btn btn-primary" href="https://github.com/nihil-vt/ZDownloader3/releases/latest">Latest release</a>
+            <a class="btn btn-ghost" href="docs.html">Read docs</a>
+          </div>
+          <pre><code><span class="g">$</span> git clone https://github.com/nihil-vt/ZDownloader3.git
+<span class="g">$</span> cd ZDownloader3
 <span class="g">$</span> cargo install --path crates/app
-<span class="g">$</span> zDownloader³
-</code></pre>
-  <p>Requirements: <span class="kbd">rustc ≥ 1.79</span>, a C compiler. Packages (<code>.deb</code> / <code>.rpm</code> / <code>AppImage</code>) come from <code>tools/installer/build-linux.sh</code> — needs <code>rpmbuild</code> and <code>dpkg-deb</code> on PATH.</p>
-</div>
+<span class="g">$</span> zdownloader3</code></pre>
+          <div class="install-meta">
+            <span class="chip">Rust<strong>≥ 1.79</strong></span>
+            <span class="chip">Packages<strong>.deb · AppImage</strong></span>
+            <span class="chip">Arch<strong>x64 · ARM64</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-<div class="section" id="license">
-  <h2>license</h2>
-  <p><strong>GPL-3.0</strong>. This fork descends from <a href="https://github.com/anefzaoui/misterdownloadmanager">Mister Download Manager</a> and keeps their license. Not affiliated with <a href="https://www.jdownloader.org/">jdownloader.org</a>, appwork, or misterdownloadmanager.com.</p>
-</div>
+    <section class="section-block" id="license">
+      <div class="shell split">
+        <article class="glass panel">
+          <p class="section-kicker">License</p>
+          <h3>GPL-3.0, forked in the open.</h3>
+          <p>zDownloader³ descends from <a href="https://github.com/anefzaoui/misterdownloadmanager">Mister Download Manager</a> and keeps its GPL-3.0 license. Not affiliated with jdownloader.org, AppWork, or misterdownloadmanager.com.</p>
+        </article>
+        <article class="glass panel">
+          <p class="section-kicker">Project</p>
+          <h3>Follow the work.</h3>
+          <p><a href="why.html">Why this fork</a> explains the direction. The <a href="roadmap.html">roadmap</a> tracks what’s done and what’s next. The <a href="changelog.html">changelog</a> lists every release.</p>
+        </article>
+      </div>
+    </section>
+  </main>
 
-<footer class="footer">
-  forked from <a href="https://github.com/anefzaoui/misterdownloadmanager">Mister Download Manager</a><br>
-  <a href="why.html">why this fork</a> · <a href="docs.html">docs</a> · <a href="roadmap.html">roadmap</a> · <a href="changelog.html">changelog</a>
-</footer>
-
-</main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand"><img src="assets/icon.png" alt="" width="22" height="22"><span>zDownloader³</span></div>
+      <ul class="footer-links">
+        <li><a href="why.html">Why</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/nihil-vt/ZDownloader3">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>

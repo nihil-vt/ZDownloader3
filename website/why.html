@@ -3,65 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="shortcut icon" href="assets/icon.png">
-<title>why — zDownloader³</title>
+<meta name="description" content="Why zDownloader³ exists: a Linux-native, open-source, JD2-shaped download manager.">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Why — zDownloader³</title>
 <link rel="stylesheet" href="style.css">
-<script>(function(){var key='theme',root=document.documentElement,stored=localStorage.getItem(key);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(dark)root.dataset.theme='dark';document.addEventListener('DOMContentLoaded',function(){var btn=document.getElementById('theme-toggle');if(!btn)return;btn.textContent=dark?'☀️ light':'🌙 dark';btn.addEventListener('click',function(){var isDark=root.dataset.theme==='dark';if(isDark){root.removeAttribute('data-theme');localStorage.setItem(key,'light');btn.textContent='🌙 dark';}else{root.dataset.theme='dark';localStorage.setItem(key,'dark');btn.textContent='☀️ light';}});});})();</script>
 </head>
 <body>
-<main>
-<header class="site-head">
-  <h1 class="product">why</h1>
-  <button id="theme-toggle" class="theme-toggle" aria-label="toggle dark mode">🌙 dark</button>
-  <p class="tagline">if you wanted an answer in one line: jdownloader2 is closed and java, this is the opposite.</p>
-</header>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <nav class="site-nav" aria-label="Primary">
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html" aria-label="zDownloader³ home">
+        <img src="assets/icon.png" alt="" width="34" height="34">
+        <span>zDownloader<sup>3</sup></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="why.html" aria-current="page">Why</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a class="nav-cta" href="https://github.com/nihil-vt/ZDownloader3/releases">Download</a></li>
+      </ul>
+    </div>
+  </nav>
 
-<hr class="chunk">
+  <main id="content">
+    <section class="page-hero">
+      <div class="shell">
+        <p class="section-kicker">Why this fork</p>
+        <h1>JD2-shaped. Linux-native. Open.</h1>
+        <p>JDownloader2 proved the workflow. zDownloader³ brings that shape to a native Linux app — no Java runtime, no closed core, no account.</p>
+      </div>
+    </section>
 
-<div class="section">
-  <h2>jdownloader2 works. that's the problem.</h2>
-  <p>jdownloader2 earned its users: the grabber that turns 10 links into a ticked-off package, the rubric-free place for your queue. it's closed and it's java. windows runs it fine. linux doesn't.</p>
-</div>
+    <section class="section-block" style="padding-top:0">
+      <div class="shell stack">
+        <article class="glass panel">
+          <p class="section-kicker">The problem</p>
+          <h3>JDownloader2 works. That’s the point.</h3>
+          <p>JD2 earned its users: the grabber that turns a pile of links into tidy packages, rules that do the boring work, and a queue you can trust. But it’s closed and Java-heavy. On Linux, that friction adds up.</p>
+        </article>
 
-<div class="section">
-  <h2>what this isn't</h2>
-  <ul>
-    <li>not an interoperable clone of jdownloader2 (no jd2 assets, no jd2 assets copied)</li>
-    <li>not a replacement for your password manager, your vpn, your torrent client</li>
-    <li>not "smarter" — it does exactly what you tell it, and shows you what it decided</li>
-  </ul>
-</div>
+        <div class="split">
+          <article class="glass panel">
+            <p class="section-kicker">What it keeps</p>
+            <h3>Inherited strength</h3>
+            <ul>
+              <li>Segmented HTTP engine, resume, per-host caps, checksums</li>
+              <li>Rust binary and tray foundations from upstream MDM</li>
+              <li>Categories/sidebar download management layout</li>
+            </ul>
+          </article>
+          <article class="glass panel">
+            <p class="section-kicker">What it owns</p>
+            <h3>Fork direction</h3>
+            <ul>
+              <li><strong>Link grabber</strong> done JD2-style: packages by folder, volume, file family</li>
+              <li><strong>Packagizer</strong> for rename/move/destination rules</li>
+              <li><strong>JD2 look</strong> as a native Linux theme, not a Java skin</li>
+              <li>One binary, fontconfig, XDG conventions, no Java</li>
+            </ul>
+          </article>
+        </div>
 
-<div class="section">
-  <h2>what it keeps from the upstream</h2>
-  <ul>
-    <li>the engine (segmented HTTP, resume, per-host caps, checksums)</li>
-    <li>the Rust binary and the tray</li>
-    <li>the categories sidebar layout</li>
-  </ul>
-</div>
+        <div class="split">
+          <article class="glass panel">
+            <p class="section-kicker">What it isn’t</p>
+            <h3>Clear boundaries</h3>
+            <ul>
+              <li>Not a byte-for-byte JD2 clone, and no JD2 assets copied</li>
+              <li>Not a password manager, VPN, or general torrent client replacement</li>
+              <li>Not “smart” magic — it does what you tell it and shows what it decided</li>
+            </ul>
+          </article>
+          <article class="glass panel">
+            <p class="section-kicker">What it refuses</p>
+            <h3>No dark patterns</h3>
+            <ul>
+              <li>No phone-home analytics, no account, no telemetry</li>
+              <li>No silent updater replacing the running binary</li>
+              <li>No fake “accelerate your network” claims</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
 
-<div class="section">
-  <h2>what this fork owns</h2>
-  <ul>
-    <li>the <strong>link grabber</strong> done like JD2: packages by folder, by volume, by file family</li>
-    <li>the <strong>packagizer</strong> for the 5% of links that need name surgery</li>
-    <li>the <strong>JD2-look</strong> theme (flat, dense, mono-ish, green Start / red Stop)</li>
-    <li>lowering the barrier: one binary, fontconfig, XDG conventions, no java</li>
-  </ul>
-</div>
-
-<div class="section">
-  <h2>what it refuses to do</h2>
-  <ul>
-    <li>phone home (no analytics, no account, no telemetry)</li>
-    <li>install an updater that silently replaces the running binary</li>
-    <li>be a "supercharger for your network" or "accelerate downloads"</li>
-  </ul>
-</div>
-
-<footer class="footer"><a href="index.html">← home</a> · <a href="docs.html">docs</a> · <a href="index.html#license">license</a></footer>
-
-</main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand"><img src="assets/icon.png" alt="" width="22" height="22"><span>zDownloader³</span></div>
+      <ul class="footer-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/nihil-vt/ZDownloader3">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>
