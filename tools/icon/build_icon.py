@@ -19,7 +19,8 @@ SRC = ROOT / "art" / "zDownloader³.png"
 APP = ROOT / "crates" / "app" / "assets" / "icons" / "app"
 EXT = ROOT / "extension" / "icons"
 SIZES = [16, 20, 24, 32, 48, 64, 128, 256]
-# The globe + hat + moustache, in source pixels (left, top, right, bottom).
+# Optional tight crop for detailed artwork (left, top, right, bottom in source pixels).
+# Used only when it fits the source; the zD³ logo is self-contained, so bbox is used.
 TIGHT = (330, 60, 1160, 1110)
 
 
@@ -41,7 +42,8 @@ def main() -> None:
     src = opaque(Image.open(SRC).convert("RGBA"))
     bbox = src.split()[3].point(lambda v: 255 if v > 16 else 0).getbbox()
     full = square(src, bbox, 0.02)
-    tight = square(src, TIGHT, 0.0)
+    tight_box = TIGHT if all(TIGHT[i] <= src.size[i % 2] for i in range(4)) else bbox
+    tight = square(src, tight_box, 0.0)
     icons = {}
     for size in SIZES:
         base = tight if size <= 32 else full

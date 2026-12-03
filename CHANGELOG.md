@@ -5,6 +5,14 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+## [0.6.0-beta.2] - 2026-12-03
+
+Beta — for testing. Not marked as a GitHub prerelease; auto-update is unsigned in this fork (no MDM_RELEASE_KEY), so install updates manually.
+
+### Changed
+- **Brand icon**: updated app, extension, and website icons to the new zD³ logo.
+- **Menu labels**: renamed MDM menu labels to zD³ (`To/From zD³ state file...`, `Support &zD³`).
+
 ## [0.6.0-beta.1] - 2026-12-03
 
 Beta — for testing. Not marked as a GitHub prerelease; auto-update is unsigned in this fork (no MDM_RELEASE_KEY), so install updates manually.

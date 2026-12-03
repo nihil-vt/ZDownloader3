@@ -8658,7 +8658,7 @@ impl App {
                             false,
                         ),
                         I(
-                            "To MDM state &file...",
+                            "To zD³ state &file...",
                             Cmd::ExportState,
                             !self.items.is_empty(),
                             false,
@@ -8690,7 +8690,7 @@ impl App {
                             true,
                             false,
                         ),
-                        I("From MDM state &file...", Cmd::ImportState, true, false),
+                        I("From zD³ state &file...", Cmd::ImportState, true, false),
                         I("From &grabber packages...", Cmd::ImportGrabber, true, false),
                     ],
                 ),
@@ -8837,7 +8837,7 @@ impl App {
                 I("&About zDownloader³", Cmd::About, true, false),
                 I("Tell a &friend", Cmd::TellFriend, true, false),
                 // MDM's, not IDM's: the creator's GitHub Sponsors page, asked for only.
-                I("Support &MDM", Cmd::Support, true, false),
+                I("Support &zD³", Cmd::Support, true, false),
             ],
         };
         // View → Theme (MDM's, #45), after Always dark; then Draw with (#89, #206), where wgpu is

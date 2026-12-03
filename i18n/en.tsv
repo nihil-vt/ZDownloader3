@@ -5527,7 +5527,7 @@ menu	From &text file...	From &text file...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
-menu	From MDM state &file...	From MDM state &file...
+menu	From zD³ state &file...	From zD³ state &file...
 #. menu command in the main window
 #. View → Theme: a colour theme name; keep "Gruvbox Dark" as written
 menu	Gruvbox Dark	Gruvbox Dark
@@ -5723,7 +5723,7 @@ menu	Stop	Stop
 menu	Stop Download	Stop Download
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-menu	Support &MDM	Support &MDM
+menu	Support &zD³	Support &zD³
 #. menu command in the main window
 #. View menu: submenu choosing how the text is drawn (smooth or classic)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -5752,7 +5752,7 @@ menu	To &text file...	To &text file...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
-menu	To MDM state &file...	To MDM state &file...
+menu	To zD³ state &file...	To zD³ state &file...
 #. menu command in the main window
 #. View → Theme: a colour theme name; keep "Tokyo Night" as written
 menu	Tokyo Night	Tokyo Night
