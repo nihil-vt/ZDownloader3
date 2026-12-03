@@ -7,6 +7,7 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ### Added
 - **Actionable error surfaces (P4.2)**: failed downloads show Copy error/Open log/Open address actions in the list context menu and progress dialog; failed grabber links offer Open in browser/Copy error/Open log; extraction failures show a dialog with Copy error/Open log/Extract again.
+- **Robust import/export (P4.3)**: versioned `zdownloader3-export` v1 JSON bundles for MDM state and grabber packages; import validates version/kind/input and merges with duplicate URL conflict handling.
 
 ## [0.6.0-alpha.5] - 2026-11-29
 

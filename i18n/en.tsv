@@ -1736,6 +1736,10 @@
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 	Import...	Import...
+#. message or event log entry in the main window
+	Imported {added} downloads, skipped {skipped} duplicates.	Imported {added} downloads, skipped {skipped} duplicates.
+#. message or event log entry in the main window
+	Imported {added} links, skipped {skipped} duplicates.	Imported {added} links, skipped {skipped} duplicates.
 #. value in a column's filter list in the download list
 	In a queue	In a queue
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3618,6 +3622,9 @@
 #. text in errors.rs
 	the file changed on the server	the file changed on the server
 #. message or event log entry in the main window
+#. {error} = an error message (keep the braces as they are)
+	The file could not be imported: {error}	The file could not be imported: {error}
+#. message or event log entry in the main window
 	The file could not be moved	The file could not be moved
 #. message or event log entry in the main window
 #. {error} = an error message (keep the braces as they are)
@@ -5499,11 +5506,19 @@ menu	Font	Font
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
+menu	From &grabber packages...	From &grabber packages...
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
 menu	From &IDM export file...	From &IDM export file...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	From &text file...	From &text file...
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+menu	From MDM state &file...	From MDM state &file...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	H&elp contents	H&elp contents
@@ -5701,11 +5716,19 @@ menu	Theme	Theme
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
+menu	To &grabber packages...	To &grabber packages...
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
 menu	To &IDM export file...	To &IDM export file...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	To &text file...	To &text file...
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+menu	To MDM state &file...	To MDM state &file...
 #. menu command in the main window; menu command in the main window (menus, toolbar, Categories pane)
 #. noun: the toolbar (submenu of View with its settings)
 menu	Toolbar	Toolbar

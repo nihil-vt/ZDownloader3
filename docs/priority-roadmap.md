@@ -90,10 +90,10 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Files: `crates/app/src/errors.rs`, `crates/app/src/app.rs`, `crates/app/src/progress.rs`, `crates/app/src/grabber.rs`, `crates/app/src/extractq.rs`, `crates/app/src/dialogs.rs`, `crates/app/src/model.rs`.
 - Done: classifier maps engine failures to actions; download list/progress show Copy error/Open log/Open address; grabber failed links show Open in browser/Copy error/Open log; extract failures show dialog with Copy error/Open log/Extract again.
 
-### P4.3 Import/export robustness
+### P4.3 Import/export robustness — ✅ done
 - Scope: MDM state + grabber packages export/import; versioned format; conflict handling.
-- Files: store/import/export modules.
-- Done: round-trip safe; bad input rejected cleanly.
+- Files: `crates/app/src/transfer.rs`, `crates/app/src/grabber.rs`, `crates/app/src/app.rs`.
+- Done: versioned `zdownloader3-export` v1 bundles for state and grabber packages; bad input/version/kind rejected; state import merges with URL dedupe and queue-name dedupe; grabber import merges by URL.
 
 ## P5 — Bigger bets (gated)
 

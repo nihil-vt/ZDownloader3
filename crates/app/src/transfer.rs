@@ -5,6 +5,7 @@
 //! list moves between IDM and MDM with its request context.
 
 use crate::model::Item;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -362,7 +363,7 @@ pub fn magnet_hash(magnet: &str) -> Option<String> {
 
 /// What makes two found addresses one download: the same torrent for magnet links, else the
 /// same address but for a `#fragment`.
-fn same_key(address: &str) -> String {
+pub fn same_key(address: &str) -> String {
     if let Some(hash) = magnet_hash(address) {
         return format!("magnet:{hash}");
     }
@@ -373,6 +374,202 @@ fn same_key(address: &str) -> String {
         }
         Err(_) => address.to_owned(),
     }
+}
+
+/// Versioned export/import bundle (P4.3).
+pub const BUNDLE_APP: &str = "zdownloader3-export";
+pub const BUNDLE_VERSION: u32 = 1;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BundleKind {
+    State,
+    Grabber,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Bundle<T> {
+    pub app: String,
+    pub version: u32,
+    pub kind: BundleKind,
+    pub data: T,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+pub struct StateData {
+    #[serde(default)]
+    pub next_id: u64,
+    #[serde(default)]
+    pub items: Vec<Item>,
+    #[serde(default)]
+    pub queues: Vec<crate::queue::Queue>,
+    #[serde(default)]
+    pub columns: Option<crate::list::Layout>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq)]
+pub struct GrabberPackage {
+    pub name: String,
+    pub folder: String,
+    #[serde(default)]
+    pub password: String,
+    #[serde(default)]
+    pub extract: bool,
+    #[serde(default)]
+    pub delete: bool,
+    #[serde(default)]
+    pub links: Vec<GrabberLink>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq)]
+pub struct GrabberLink {
+    pub url: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub size: Option<u64>,
+    #[serde(default)]
+    pub referer: Option<String>,
+    #[serde(default)]
+    pub cookies: Option<String>,
+    #[serde(default)]
+    pub user_agent: Option<String>,
+    #[serde(default)]
+    pub on: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct GrabberData {
+    #[serde(default)]
+    pub packages: Vec<GrabberPackage>,
+}
+
+#[derive(Debug)]
+pub enum BundleError {
+    Parse(String),
+    App(String),
+    Version(u32),
+    Kind(BundleKind, BundleKind),
+}
+
+impl std::fmt::Display for BundleError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BundleError::Parse(e) => write!(f, "invalid export file: {e}"),
+            BundleError::App(a) => write!(f, "not a zDownloader³ export file: {a}"),
+            BundleError::Version(v) => write!(f, "unsupported export version: {v}"),
+            BundleError::Kind(expected, got) => {
+                write!(f, "wrong export kind: expected {expected:?}, got {got:?}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for BundleError {}
+
+fn parse_bundle(text: &str) -> Result<(BundleKind, u32, serde_json::Value), BundleError> {
+    #[derive(Deserialize)]
+    struct Head {
+        #[serde(default)]
+        app: String,
+        #[serde(default)]
+        version: u32,
+        kind: BundleKind,
+        data: serde_json::Value,
+    }
+    let head: Head = serde_json::from_str(text).map_err(|e| BundleError::Parse(e.to_string()))?;
+    if head.app != BUNDLE_APP {
+        return Err(BundleError::App(head.app));
+    }
+    if head.version != BUNDLE_VERSION {
+        return Err(BundleError::Version(head.version));
+    }
+    Ok((head.kind, head.version, head.data))
+}
+
+pub fn export_state(
+    next_id: u64,
+    items: &[Item],
+    queues: &[crate::queue::Queue],
+    columns: Option<&crate::list::Layout>,
+) -> Result<String, String> {
+    #[derive(Serialize)]
+    struct StateRef<'a> {
+        next_id: u64,
+        items: Vec<&'a Item>,
+        queues: &'a [crate::queue::Queue],
+        #[serde(skip_serializing_if = "Option::is_none")]
+        columns: Option<&'a crate::list::Layout>,
+    }
+    serde_json::to_string_pretty(&Bundle {
+        app: BUNDLE_APP.to_owned(),
+        version: BUNDLE_VERSION,
+        kind: BundleKind::State,
+        data: StateRef {
+            next_id,
+            items: items.iter().collect(),
+            queues,
+            columns,
+        },
+    })
+    .map_err(|e| e.to_string())
+}
+
+pub fn import_state(text: &str) -> Result<StateData, BundleError> {
+    let (kind, _, data) = parse_bundle(text)?;
+    if kind != BundleKind::State {
+        return Err(BundleError::Kind(BundleKind::State, kind));
+    }
+    serde_json::from_value(data).map_err(|e| BundleError::Parse(e.to_string()))
+}
+
+pub fn export_grabber(data: &GrabberData) -> Result<String, String> {
+    serde_json::to_string_pretty(&Bundle {
+        app: BUNDLE_APP.to_owned(),
+        version: BUNDLE_VERSION,
+        kind: BundleKind::Grabber,
+        data,
+    })
+    .map_err(|e| e.to_string())
+}
+
+pub fn import_grabber(text: &str) -> Result<GrabberData, BundleError> {
+    let (kind, _, data) = parse_bundle(text)?;
+    if kind != BundleKind::Grabber {
+        return Err(BundleError::Kind(BundleKind::Grabber, kind));
+    }
+    serde_json::from_value(data).map_err(|e| BundleError::Parse(e.to_string()))
+}
+
+/// Import items into `existing`, skipping duplicates by normalized URL. Returns (added, skipped).
+pub fn merge_state_items(
+    existing: &mut Vec<Item>,
+    mut incoming: Vec<Item>,
+    next_id: &mut u64,
+) -> (usize, usize) {
+    let mut seen: std::collections::HashSet<String> =
+        existing.iter().map(|i| same_key(i.url.as_str())).collect();
+    let mut added = 0;
+    let mut skipped = 0;
+    for mut item in incoming.drain(..) {
+        let key = same_key(item.url.as_str());
+        if !seen.insert(key) {
+            skipped += 1;
+            continue;
+        }
+        item.id = *next_id;
+        *next_id += 1;
+        item.status = match item.status {
+            crate::model::Status::Downloading => crate::model::Status::Stopped,
+            s => s,
+        };
+        item.live = None;
+        item.failure_code = None;
+        item.error = None;
+        existing.push(item);
+        added += 1;
+    }
+    (added, skipped)
 }
 
 #[cfg(test)]
@@ -583,5 +780,62 @@ mod tests {
         };
         assert_eq!(import(&list(1_000)).len(), 1_000);
         mdm_labserver::growth::assert_linear(2_500, list, |text| import(&text));
+    }
+
+    #[test]
+    fn grabber_bundle_round_trips() {
+        let data = GrabberData {
+            packages: vec![GrabberPackage {
+                name: "pkg".into(),
+                folder: "/tmp/dl".into(),
+                password: "pw".into(),
+                extract: true,
+                delete: false,
+                links: vec![GrabberLink {
+                    url: "https://example.com/a.zip".into(),
+                    name: "a.zip".into(),
+                    size: Some(10),
+                    referer: Some("https://ref".into()),
+                    cookies: None,
+                    user_agent: None,
+                    on: true,
+                }],
+            }],
+        };
+        let text = export_grabber(&data).unwrap();
+        let got = import_grabber(&text).unwrap();
+        assert_eq!(got.packages, data.packages);
+    }
+
+    #[test]
+    fn bundle_rejects_bad_input() {
+        assert!(matches!(
+            import_grabber("not json"),
+            Err(BundleError::Parse(_))
+        ));
+        let wrong_app = r#"{"app":"other","version":1,"kind":"grabber","data":{"packages":[]}}"#;
+        assert!(matches!(
+            import_grabber(wrong_app),
+            Err(BundleError::App(_))
+        ));
+        let wrong_ver = r#"{"app":"zdownloader3-export","version":999,"kind":"grabber","data":{"packages":[]}}"#;
+        assert!(matches!(
+            import_grabber(wrong_ver),
+            Err(BundleError::Version(999))
+        ));
+        let wrong_kind = r#"{"app":"zdownloader3-export","version":1,"kind":"state","data":{"next_id":1,"items":[],"queues":[]}}"#;
+        assert!(matches!(
+            import_grabber(wrong_kind),
+            Err(BundleError::Kind(BundleKind::Grabber, BundleKind::State))
+        ));
+    }
+
+    #[test]
+    fn state_bundle_round_trips_empty() {
+        let text = export_state(7, &[], &[], None).unwrap();
+        let got = import_state(&text).unwrap();
+        assert_eq!(got.next_id, 7);
+        assert!(got.items.is_empty());
+        assert!(got.queues.is_empty());
     }
 }

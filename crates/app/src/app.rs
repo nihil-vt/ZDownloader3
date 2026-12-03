@@ -335,6 +335,14 @@ pub(crate) enum Cmd {
     Import {
         ef2: bool,
     },
+    /// Export MDM state as a versioned JSON bundle.
+    ExportState,
+    /// Import MDM state from a versioned JSON bundle.
+    ImportState,
+    /// Export grabber packages as a versioned JSON bundle.
+    ExportGrabber,
+    /// Import grabber packages from a versioned JSON bundle.
+    ImportGrabber,
     /// Download again from the start (File menu, right-click), after asking.
     Redownload,
     /// Move the file or rename it (right-click, Ctrl+M).
@@ -8189,6 +8197,10 @@ impl App {
             Cmd::ShowMain => self.show_window(ctx),
             Cmd::Export { ef2 } => self.export(ef2),
             Cmd::Import { ef2 } => self.import(ef2),
+            Cmd::ExportState => self.export_state(),
+            Cmd::ImportState => self.import_state(),
+            Cmd::ExportGrabber => self.export_grabber_packages(),
+            Cmd::ImportGrabber => self.import_grabber_packages(),
             Cmd::LinkGrabber => {
                 self.show_import(Vec::new(), String::new());
             }
@@ -8629,15 +8641,38 @@ impl App {
                 // i18n: verb: save the download list to a file
                 Sub(
                     "E&xport",
-                    !self.items.is_empty(),
+                    !self.items.is_empty()
+                        || self
+                            .grabber
+                            .as_ref()
+                            .is_some_and(|g| !g.packages.is_empty()),
                     vec![
                         I(
                             "To &IDM export file...",
                             Cmd::Export { ef2: true },
-                            true,
+                            !self.items.is_empty(),
                             false,
                         ),
-                        I("To &text file...", Cmd::Export { ef2: false }, true, false),
+                        I(
+                            "To &text file...",
+                            Cmd::Export { ef2: false },
+                            !self.items.is_empty(),
+                            false,
+                        ),
+                        I(
+                            "To MDM state &file...",
+                            Cmd::ExportState,
+                            !self.items.is_empty(),
+                            false,
+                        ),
+                        I(
+                            "To &grabber packages...",
+                            Cmd::ExportGrabber,
+                            self.grabber
+                                .as_ref()
+                                .is_some_and(|g| !g.packages.is_empty()),
+                            false,
+                        ),
                     ],
                 ),
                 // i18n: verb: load downloads from a file
@@ -8657,6 +8692,8 @@ impl App {
                             true,
                             false,
                         ),
+                        I("From MDM state &file...", Cmd::ImportState, true, false),
+                        I("From &grabber packages...", Cmd::ImportGrabber, true, false),
                     ],
                 ),
                 Sep,
@@ -10823,6 +10860,207 @@ impl App {
         }
     }
 
+    fn export_state(&mut self) {
+        let title = crate::i18n::t("Export").to_owned();
+        winui::start_pick(&self.ui_ctx, "app-export-state", move || {
+            crate::winui::file_dialog(&title)
+                .add_filter("JSON", &["json"])
+                .set_file_name("zdownloader3-state.json")
+                .save_file()
+        });
+    }
+
+    fn export_state_to(&mut self, path: &std::path::Path) {
+        let columns = self.list.layout();
+        let text = match crate::transfer::export_state(
+            self.next_id,
+            &self.items,
+            &self.queues,
+            Some(&columns),
+        ) {
+            Ok(t) => t,
+            Err(e) => {
+                self.notice = Some((
+                    crate::i18n::mark("Export"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The list could not be saved: {error}"),
+                        &[("error", &e)],
+                    ),
+                ));
+                return;
+            }
+        };
+        if let Err(e) = std::fs::write(path, text) {
+            self.notice = Some((
+                crate::i18n::mark("Export"),
+                crate::i18n::fmt(
+                    crate::i18n::t("The list could not be saved: {error}"),
+                    &[("error", &e.to_string())],
+                ),
+            ));
+        }
+    }
+
+    fn import_state(&mut self) {
+        let title = crate::i18n::t("Import").to_owned();
+        winui::start_pick(&self.ui_ctx, "app-import-state", move || {
+            crate::winui::file_dialog(&title)
+                .add_filter("JSON", &["json"])
+                .pick_file()
+        });
+    }
+
+    fn import_state_from(&mut self, path: &std::path::Path) {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => {
+                self.notice = Some((
+                    crate::i18n::mark("Import"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The file could not be read: {error}"),
+                        &[("error", &e.to_string())],
+                    ),
+                ));
+                return;
+            }
+        };
+        let data = match crate::transfer::import_state(&text) {
+            Ok(d) => d,
+            Err(e) => {
+                self.notice = Some((
+                    crate::i18n::mark("Import"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The file could not be imported: {error}"),
+                        &[("error", &e.to_string())],
+                    ),
+                ));
+                return;
+            }
+        };
+        let mut next_id = self.next_id.max(data.next_id);
+        let (added, skipped) =
+            crate::transfer::merge_state_items(&mut self.items, data.items, &mut next_id);
+        self.next_id = next_id;
+        for q in data.queues {
+            if !self.queues.iter().any(|e| e.name == q.name) {
+                self.queues.push(q);
+            }
+        }
+        if let Some(columns) = data.columns {
+            self.list.apply(columns);
+        }
+        self.dirty = true;
+        self.notice = Some((
+            crate::i18n::mark("Import"),
+            crate::i18n::fmt(
+                crate::i18n::t("Imported {added} downloads, skipped {skipped} duplicates."),
+                &[
+                    ("added", &added.to_string()),
+                    ("skipped", &skipped.to_string()),
+                ],
+            ),
+        ));
+    }
+
+    fn export_grabber_packages(&mut self) {
+        let title = crate::i18n::t("Export").to_owned();
+        winui::start_pick(&self.ui_ctx, "app-export-grabber", move || {
+            crate::winui::file_dialog(&title)
+                .add_filter("JSON", &["json"])
+                .set_file_name("zdownloader3-grabber.json")
+                .save_file()
+        });
+    }
+
+    fn export_grabber_to(&mut self, path: &std::path::Path) {
+        let Some(g) = self.grabber.as_ref() else {
+            return;
+        };
+        let text = match crate::transfer::export_grabber(&g.export_data()) {
+            Ok(t) => t,
+            Err(e) => {
+                self.notice = Some((
+                    crate::i18n::mark("Export"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The list could not be saved: {error}"),
+                        &[("error", &e)],
+                    ),
+                ));
+                return;
+            }
+        };
+        if let Err(e) = std::fs::write(path, text) {
+            self.notice = Some((
+                crate::i18n::mark("Export"),
+                crate::i18n::fmt(
+                    crate::i18n::t("The list could not be saved: {error}"),
+                    &[("error", &e.to_string())],
+                ),
+            ));
+        }
+    }
+
+    fn import_grabber_packages(&mut self) {
+        let title = crate::i18n::t("Import").to_owned();
+        winui::start_pick(&self.ui_ctx, "app-import-grabber", move || {
+            crate::winui::file_dialog(&title)
+                .add_filter("JSON", &["json"])
+                .pick_file()
+        });
+    }
+
+    fn import_grabber_from(&mut self, path: &std::path::Path) {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => {
+                self.notice = Some((
+                    crate::i18n::mark("Import"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The file could not be read: {error}"),
+                        &[("error", &e.to_string())],
+                    ),
+                ));
+                return;
+            }
+        };
+        let data = match crate::transfer::import_grabber(&text) {
+            Ok(d) => d,
+            Err(e) => {
+                self.notice = Some((
+                    crate::i18n::mark("Import"),
+                    crate::i18n::fmt(
+                        crate::i18n::t("The file could not be imported: {error}"),
+                        &[("error", &e.to_string())],
+                    ),
+                ));
+                return;
+            }
+        };
+        let g = self.grabber.get_or_insert_with(|| {
+            let merge = mdm_tools::tools_dir()
+                .as_deref()
+                .is_some_and(|d| mdm_tools::ffmpeg::installed(d).is_some());
+            crate::grabber::Grabber::new(
+                self.downloads.clone(),
+                self.settings.category_dirs.clone(),
+                self.settings.grabber_hide_pages,
+                self.settings.extract_delete,
+                merge,
+            )
+        });
+        let (added, skipped) = g.import_data(data);
+        self.notice = Some((
+            crate::i18n::mark("Import"),
+            crate::i18n::fmt(
+                crate::i18n::t("Imported {added} links, skipped {skipped} duplicates."),
+                &[
+                    ("added", &added.to_string()),
+                    ("skipped", &skipped.to_string()),
+                ],
+            ),
+        ));
+    }
+
     /// The window's place and size, the Categories pane and the node shown, kept in the
     /// settings as they change (so they come back at the next start).
     fn remember_layout(&mut self, ctx: &egui::Context) {
@@ -11046,8 +11284,20 @@ impl App {
         if let Some(path) = winui::picked(ctx, "app-export-txt") {
             self.export_to(&path, false);
         }
+        if let Some(path) = winui::picked(ctx, "app-export-state") {
+            self.export_state_to(&path);
+        }
+        if let Some(path) = winui::picked(ctx, "app-export-grabber") {
+            self.export_grabber_to(&path);
+        }
         if let Some(path) = winui::picked(ctx, "app-import") {
             self.import_file(&path);
+        }
+        if let Some(path) = winui::picked(ctx, "app-import-state") {
+            self.import_state_from(&path);
+        }
+        if let Some(path) = winui::picked(ctx, "app-import-grabber") {
+            self.import_grabber_from(&path);
         }
         if let Some(path) = winui::picked(ctx, "app-theme-file") {
             self.add_theme_file(&path, ctx);

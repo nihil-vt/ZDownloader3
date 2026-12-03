@@ -439,6 +439,119 @@ impl Grabber {
         self.packagizer = rules;
     }
 
+    /// Export packages and links as a versioned-transfer payload (P4.3).
+    pub fn export_data(&self) -> crate::transfer::GrabberData {
+        let mut packages = Vec::new();
+        for (pi, p) in self.packages.iter().enumerate() {
+            let mut links = Vec::new();
+            for l in self.links.iter().filter(|l| l.pkg == pi) {
+                links.push(crate::transfer::GrabberLink {
+                    url: l.found.url.clone(),
+                    name: l.name.clone(),
+                    size: l.size,
+                    referer: l.found.referer.clone(),
+                    cookies: l.found.cookies.clone(),
+                    user_agent: l.found.user_agent.clone(),
+                    on: l.on,
+                });
+            }
+            packages.push(crate::transfer::GrabberPackage {
+                name: p.name.clone(),
+                folder: p.folder.clone(),
+                password: p.password.clone(),
+                extract: p.extract,
+                delete: p.delete,
+                links,
+            });
+        }
+        crate::transfer::GrabberData { packages }
+    }
+
+    /// Import packages and links, merging by URL (P4.3). Returns (added, skipped).
+    pub fn import_data(&mut self, data: crate::transfer::GrabberData) -> (usize, usize) {
+        let mut seen: std::collections::HashSet<String> = self
+            .links
+            .iter()
+            .map(|l| crate::transfer::same_key(&l.found.url))
+            .collect();
+        let mut added = 0usize;
+        let mut skipped = 0usize;
+        for pkg in data.packages {
+            let pkg_idx = self.packages.len();
+            self.packages.push(Package {
+                name: if pkg.name.trim().is_empty() {
+                    crate::i18n::t("Various files").to_owned()
+                } else {
+                    pkg.name
+                },
+                folder: pkg.folder,
+                folder_set: false,
+                password: pkg.password,
+                extract: pkg.extract,
+                extract_set: true,
+                delete: pkg.delete,
+                open: true,
+            });
+            let mut pkg_added = 0usize;
+            for gl in pkg.links {
+                let Ok(url) = Url::parse(&gl.url) else {
+                    skipped += 1;
+                    continue;
+                };
+                let key = crate::transfer::same_key(&gl.url);
+                if !seen.insert(key) {
+                    skipped += 1;
+                    continue;
+                }
+                let magnet = url.scheme() == "magnet";
+                let video = mdm_tools::pages::is_video_page(&url);
+                let list = mdm_tools::pages::is_playlist_page(&url);
+                let name = if gl.name.trim().is_empty() {
+                    mdm_engine::naming::sanitize(
+                        url.path_segments()
+                            .and_then(|mut s| s.rfind(|p| !p.is_empty()))
+                            .unwrap_or(&gl.url),
+                    )
+                } else {
+                    gl.name
+                };
+                self.links.push(Link {
+                    found: Imported {
+                        url: gl.url,
+                        referer: gl.referer,
+                        cookies: gl.cookies,
+                        user_agent: gl.user_agent,
+                        ..Default::default()
+                    },
+                    url,
+                    pkg: pkg_idx,
+                    name: name.clone(),
+                    size: gl.size,
+                    state: if magnet || video || list {
+                        LinkState::Online
+                    } else {
+                        LinkState::Unchecked
+                    },
+                    on: gl.on,
+                    known: false,
+                    magnet,
+                    video,
+                    list,
+                    check: None,
+                    page: false,
+                    read: None,
+                    category: category_of(magnet, &name),
+                });
+                pkg_added += 1;
+                added += 1;
+            }
+            if pkg_added == 0 {
+                self.packages.pop();
+            }
+        }
+        (added, skipped)
+    }
+
     /// More links, from `source` ("Links from the browser", a file's name): each in its
     /// package; one the download list has (`known`) comes unticked under "Already in the list";
     /// a link here already is not added again.
