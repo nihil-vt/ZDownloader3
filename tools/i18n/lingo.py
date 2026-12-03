@@ -4,8 +4,7 @@
     i18n/terms/<code>.tsv   English term -> this language's term, with when to use it
     i18n/style/<code>.md    how this language writes software: register, commands, questions...
 
-Both are read by translate.py (the app), tools/website/translate_site.py (the website and the
-help pages) and tools/i18n/learn.py (which proposes additions to them from a person's review).
+Both are read by translate.py (the app), tools/i18n/learn.py (which proposes additions to them from a person's review).
 A term is sent with a text only when the text contains it, so a long termbase costs nothing.
 
 The rows a person reviewed are the best teacher: `review_pairs` finds, in the catalog's history,

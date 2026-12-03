@@ -151,7 +151,7 @@ def write(code, lang, out, commits):
     have = {en.lower() for en, _, _ in lingo.terms(code)}
     lines = tpath.read_text(encoding="utf-8").splitlines() if tpath.exists() else [
         f"# {lang['english']} termbase: English term, then its translation, then when to use it.",
-        "# Read by tools/i18n/translate.py and tools/website/translate_site.py (lingo.py). Rows a",
+        "# Read by tools/i18n/translate.py and (website translation script removed in fork) (lingo.py). Rows a",
         "# person wrote or checked; tools/i18n/learn.py proposes more from reviewed catalog rows.",
     ]
     added = 0

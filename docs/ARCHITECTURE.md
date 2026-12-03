@@ -199,8 +199,7 @@ Every text the UI shows goes through `crate::i18n` (craft-i18n catalogs, `i18n/<
 each text (what it is, where it shows, its placeholders). `tools/i18n/translate.py` fills what
 the other catalogs lack (rows marked `#, machine`), following each language's style guide
 (`i18n/style/`) and the glossary; a row a person reviewed is never replaced, and CI
-(`reviewed_guard.py`) fails a change that drops one. The website has its own catalogs
-(`i18n/site/`, `tools/website/translate_site.py`).
+(`reviewed_guard.py`) fails a change that drops one.
 
 ## Pictures
 

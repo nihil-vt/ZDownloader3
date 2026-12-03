@@ -25,7 +25,7 @@
 #   alt      what the picture shows, for whoever can't see it
 #   caption  the line under it (in a step strip: what to do)
 # The page carries alt and caption as Markdown (`make.py snippet <id>` prints it); the site's
-# translations (tools/website/translate_site.py) translate them with the page.
+# translations ((website translation script removed in fork)) translate them with the page.
 
 # ---- Getting started ----------------------------------------------------------------------------
 
