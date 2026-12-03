@@ -1,6 +1,6 @@
 # zDownloader³
 
-<p align="center"><img src="website/assets/banner.svg" alt="zDownloader³" width="100%" /></p>
+<p align="center"><img src="website/assets/banner.png" alt="zDownloader³" width="100%" /></p>
 
 > **Alpha builds are for testing only.** This is a pre-release fork of upstream's
 > Mister Download Manager. Expect crashes, missing pieces and rough edges. **Do not trust it
