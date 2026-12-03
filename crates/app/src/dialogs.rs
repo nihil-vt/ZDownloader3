@@ -3334,6 +3334,30 @@ pub fn show_download_in_folder(path: &Path, moved_away: bool) {
     });
 }
 
+/// Show the application log in the file manager. Runs off the window thread.
+pub fn open_log() {
+    crate::launch::spawn("open log", move || {
+        let Some(dir) = mdm_ipc::data_dir() else {
+            tell(
+                crate::i18n::mark("Open log"),
+                crate::i18n::t("The application log folder is not available.").to_owned(),
+            );
+            return;
+        };
+        let path = dir.join("logs").join("mdm.log");
+        if path.exists() {
+            show_in_folder_now(&path);
+        } else if let Some(logs) = path.parent().filter(|d| d.is_dir()) {
+            crate::launch::open(logs);
+        } else {
+            tell(
+                crate::i18n::mark("Open log"),
+                crate::i18n::t("The application log has not been created yet.").to_owned(),
+            );
+        }
+    });
+}
+
 /// [`show_in_folder`], on the thread it runs on.
 fn show_in_folder_now(path: &Path) {
     #[cfg(windows)]

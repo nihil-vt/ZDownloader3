@@ -4,8 +4,151 @@
 //! Data inside a message (status codes, paths, sizes) goes in as isolates (crate::i18n::fmt).
 
 use mdm_engine::{CertProblem, Error, NetKind, Refusal};
+use serde::{Deserialize, Serialize};
 
 use crate::i18n::{fmt, ltr, t};
+
+/// An action the UI can offer for a failure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorAction {
+    /// Try the same download again (transient/busy/rate-limit).
+    Retry,
+    /// Start over from the beginning.
+    Redownload,
+    /// Open the download address in a browser.
+    OpenAddress,
+    /// Open the destination folder.
+    OpenFolder,
+    /// Copy the failure reason to the clipboard.
+    CopyReason,
+    /// Open the application log.
+    OpenLog,
+    /// Install or locate 7-Zip for extraction.
+    #[allow(dead_code)]
+    Install7Zip,
+}
+
+/// Stable, serializable failure category for persisted items.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FailureCode {
+    Transient,
+    FileChanged,
+    Checksum,
+    BotCheck,
+    WebPage,
+    LinkExpired,
+    NeedsBrowser,
+    SignIn,
+    NoSpace,
+    Path,
+    Destination,
+    Adapter,
+    InUse,
+    Refused,
+    Certificate,
+    Ftp,
+    Cancelled,
+    Other,
+}
+
+impl From<&Error> for FailureCode {
+    fn from(e: &Error) -> Self {
+        use mdm_engine::ServiceFault as SF;
+        match e {
+            Error::Throttled(..)
+            | Error::ShortBody
+            | Error::SlowConnection
+            | Error::RangesUnavailable
+            | Error::Net {
+                kind: NetKind::Connect | NetKind::Timeout | NetKind::Lost,
+                ..
+            } => FailureCode::Transient,
+            Error::Net {
+                kind: NetKind::Tls, ..
+            } => FailureCode::Certificate,
+            Error::FileChanged => FailureCode::FileChanged,
+            Error::ChecksumMismatch(_) => FailureCode::Checksum,
+            Error::BotCheck => FailureCode::BotCheck,
+            Error::GotWebPage => FailureCode::WebPage,
+            Error::LinkExpired => FailureCode::LinkExpired,
+            Error::NoSpace { .. } | Error::DiskFull | Error::TooBigForDrive { .. } => {
+                FailureCode::NoSpace
+            }
+            Error::PathTooLong(_) => FailureCode::Path,
+            Error::DestinationUnavailable(_) | Error::DriveGone => FailureCode::Destination,
+            Error::Adapter(_) => FailureCode::Adapter,
+            Error::InUse(_) => FailureCode::InUse,
+            Error::NoCertificates | Error::Certificate(_) => FailureCode::Certificate,
+            Error::FtpReply { .. } => FailureCode::Ftp,
+            Error::Cancelled => FailureCode::Cancelled,
+            Error::Refused(r) => match r {
+                Refusal::NeedsBrowser { .. } => FailureCode::NeedsBrowser,
+                Refusal::SignIn | Refusal::NoAccess => FailureCode::SignIn,
+                Refusal::Service { fault, .. } => match fault {
+                    SF::TooManyRequests(_) | SF::HostDown | SF::ServiceDown | SF::TooManyActive => {
+                        FailureCode::Transient
+                    }
+                    SF::SignIn
+                    | SF::NeedsApproval
+                    | SF::AccountBlocked
+                    | SF::NotPremium
+                    | SF::IpRefused => FailureCode::SignIn,
+                    _ => FailureCode::Refused,
+                },
+                _ => FailureCode::Refused,
+            },
+            Error::Http(_)
+            | Error::Status(_)
+            | Error::BadRange(_)
+            | Error::NoRanges
+            | Error::BadState(_)
+            | Error::Io(_) => FailureCode::Other,
+        }
+    }
+}
+
+/// Actions the UI should offer for an engine download failure.
+#[allow(dead_code)]
+pub fn actions_for(e: &Error) -> Vec<ErrorAction> {
+    actions_for_code(FailureCode::from(e))
+}
+
+/// Actions for a persisted failure category.
+pub fn actions_for_code(code: FailureCode) -> Vec<ErrorAction> {
+    let mut out = Vec::new();
+    match code {
+        FailureCode::Transient => out.push(ErrorAction::Retry),
+        FailureCode::FileChanged | FailureCode::Checksum => out.push(ErrorAction::Redownload),
+        FailureCode::BotCheck
+        | FailureCode::WebPage
+        | FailureCode::LinkExpired
+        | FailureCode::NeedsBrowser => {
+            out.push(ErrorAction::OpenAddress);
+        }
+        FailureCode::NoSpace | FailureCode::Path | FailureCode::Destination => {
+            out.push(ErrorAction::OpenFolder);
+        }
+        FailureCode::SignIn
+        | FailureCode::Refused
+        | FailureCode::Certificate
+        | FailureCode::Ftp
+        | FailureCode::Adapter
+        | FailureCode::InUse
+        | FailureCode::Other => {}
+        FailureCode::Cancelled => return out,
+    }
+    if code != FailureCode::Cancelled {
+        out.push(ErrorAction::CopyReason);
+        out.push(ErrorAction::OpenLog);
+    }
+    out
+}
+
+/// Actions for a failed download when only the displayed error string is known.
+pub fn actions_for_message() -> Vec<ErrorAction> {
+    vec![ErrorAction::CopyReason, ErrorAction::OpenLog]
+}
 
 /// The sentence the list, the progress window and Properties show for `e`.
 pub fn describe(e: &Error) -> String {
@@ -641,5 +784,134 @@ mod tests {
         assert!(tools(&cut).contains("cut short"));
         let disk = mdm_tools::Error::Io(std::io::Error::other("full"));
         assert!(tools_advice(&disk, "yt-dlp").is_none());
+    }
+
+    #[test]
+    fn failure_actions_cover_codes() {
+        use ErrorAction::*;
+        let cases = [
+            (FailureCode::Transient, vec![Retry, CopyReason, OpenLog]),
+            (
+                FailureCode::FileChanged,
+                vec![Redownload, CopyReason, OpenLog],
+            ),
+            (FailureCode::Checksum, vec![Redownload, CopyReason, OpenLog]),
+            (
+                FailureCode::BotCheck,
+                vec![OpenAddress, CopyReason, OpenLog],
+            ),
+            (FailureCode::WebPage, vec![OpenAddress, CopyReason, OpenLog]),
+            (
+                FailureCode::LinkExpired,
+                vec![OpenAddress, CopyReason, OpenLog],
+            ),
+            (
+                FailureCode::NeedsBrowser,
+                vec![OpenAddress, CopyReason, OpenLog],
+            ),
+            (FailureCode::NoSpace, vec![OpenFolder, CopyReason, OpenLog]),
+            (FailureCode::Path, vec![OpenFolder, CopyReason, OpenLog]),
+            (
+                FailureCode::Destination,
+                vec![OpenFolder, CopyReason, OpenLog],
+            ),
+            (FailureCode::SignIn, vec![CopyReason, OpenLog]),
+            (FailureCode::Refused, vec![CopyReason, OpenLog]),
+            (FailureCode::Certificate, vec![CopyReason, OpenLog]),
+            (FailureCode::Ftp, vec![CopyReason, OpenLog]),
+            (FailureCode::Adapter, vec![CopyReason, OpenLog]),
+            (FailureCode::InUse, vec![CopyReason, OpenLog]),
+            (FailureCode::Other, vec![CopyReason, OpenLog]),
+            (FailureCode::Cancelled, vec![]),
+        ];
+        for (code, want) in cases {
+            assert_eq!(actions_for_code(code), want, "{code:?}");
+        }
+    }
+
+    #[test]
+    fn failure_code_maps_engine_errors() {
+        use mdm_engine::ServiceFault as SF;
+        let cases: Vec<(Error, FailureCode)> = vec![
+            (Error::BotCheck, FailureCode::BotCheck),
+            (Error::GotWebPage, FailureCode::WebPage),
+            (Error::LinkExpired, FailureCode::LinkExpired),
+            (Error::FileChanged, FailureCode::FileChanged),
+            (Error::ChecksumMismatch("sha256"), FailureCode::Checksum),
+            (Error::ShortBody, FailureCode::Transient),
+            (Error::SlowConnection, FailureCode::Transient),
+            (Error::RangesUnavailable, FailureCode::Transient),
+            (
+                Error::Throttled(reqwest::StatusCode::TOO_MANY_REQUESTS, None),
+                FailureCode::Transient,
+            ),
+            (Error::DiskFull, FailureCode::NoSpace),
+            (
+                Error::NoSpace {
+                    needed: 10,
+                    free: 1,
+                },
+                FailureCode::NoSpace,
+            ),
+            (
+                Error::TooBigForDrive {
+                    size: 10,
+                    file_system: "FAT32".into(),
+                },
+                FailureCode::NoSpace,
+            ),
+            (
+                Error::PathTooLong(std::path::PathBuf::from("/tmp/x")),
+                FailureCode::Path,
+            ),
+            (
+                Error::DestinationUnavailable(std::path::PathBuf::from("/tmp/x")),
+                FailureCode::Destination,
+            ),
+            (Error::DriveGone, FailureCode::Destination),
+            (Error::Cancelled, FailureCode::Cancelled),
+            (Error::NoCertificates, FailureCode::Certificate),
+            (
+                Error::Certificate(CertProblem::Expired),
+                FailureCode::Certificate,
+            ),
+            (
+                Error::FtpReply {
+                    code: 550,
+                    text: "no".into(),
+                },
+                FailureCode::Ftp,
+            ),
+            (
+                Error::InUse(std::path::PathBuf::from("/tmp/x")),
+                FailureCode::InUse,
+            ),
+            (
+                Error::Refused(Refusal::NeedsBrowser {
+                    site: "gofile".into(),
+                }),
+                FailureCode::NeedsBrowser,
+            ),
+            (Error::Refused(Refusal::SignIn), FailureCode::SignIn),
+            (
+                Error::Refused(Refusal::Service {
+                    service: "RD".into(),
+                    fault: SF::ServiceDown,
+                }),
+                FailureCode::Transient,
+            ),
+            (
+                Error::Refused(Refusal::Service {
+                    service: "RD".into(),
+                    fault: SF::SignIn,
+                }),
+                FailureCode::SignIn,
+            ),
+            (Error::Refused(Refusal::Folder), FailureCode::Refused),
+        ];
+        for (err, code) in cases {
+            assert_eq!(FailureCode::from(&err), code, "{err:?}");
+            assert_eq!(actions_for(&err), actions_for_code(code), "{err:?}");
+        }
     }
 }

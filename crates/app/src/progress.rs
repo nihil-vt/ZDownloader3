@@ -801,27 +801,51 @@ impl Progress {
         let web_page = item.got_web_page();
         // i18n: button in a download's progress window when the site sent a web page (a waiting page, a captcha) instead of the file: opens the download's link in the web browser
         let open_label = crate::i18n::mark("Open in browser");
+        let is_error = item.status == Status::Error && item.error.is_some();
+        // i18n: button in a download's progress window: copy the failure reason
+        let copy_error_label = crate::i18n::mark("Copy error");
+        // i18n: button in a download's progress window: open the application log
+        let open_log_label = crate::i18n::mark("Open log");
         // The row as wide as its labels in this language need (#192), each laid out for the
         // longer of its two labels so it keeps its size when they change; Cancel stays at the
         // window's edge.
-        let mut row = vec![
-            (
-                winui::widest_label(&p, &["<< Hide details", "Show details >>"]),
-                30.0,
-                138.0,
-            ),
-            (winui::widest_label(&p, &["Pause", "Resume"]), 311.0, 82.0),
-            ("Cancel", 422.0, 73.0),
-        ];
+        let mut row = vec![(
+            winui::widest_label(&p, &["<< Hide details", "Show details >>"]),
+            30.0,
+            138.0,
+        )];
         if web_page {
-            row.insert(1, (open_label, 176.0, 127.0));
+            row.push((open_label, 176.0, 127.0));
         }
+        if is_error {
+            row.push((copy_error_label, 176.0, 96.0));
+            row.push((open_log_label, 280.0, 96.0));
+        }
+        row.push((winui::widest_label(&p, &["Pause", "Resume"]), 311.0, 82.0));
+        row.push(("Cancel", 422.0, 73.0));
         let placed = winui::button_row(&p, &row, 8.0, 30.0, 200.0);
-        let (details_at, open_at, pause_at, cancel_at) = match placed[..] {
-            [details, open, pause, cancel] => (details, Some(open), pause, cancel),
-            [details, pause, cancel] => (details, None, pause, cancel),
-            _ => unreachable!("three or four buttons"),
+        let mut pi = 0;
+        let details_at = placed[pi];
+        pi += 1;
+        let open_at = if web_page {
+            let v = placed[pi];
+            pi += 1;
+            Some(v)
+        } else {
+            None
         };
+        let (copy_at, log_at) = if is_error {
+            let c = placed[pi];
+            pi += 1;
+            let l = placed[pi];
+            pi += 1;
+            (Some(c), Some(l))
+        } else {
+            (None, None)
+        };
+        let pause_at = placed[pi];
+        pi += 1;
+        let cancel_at = placed[pi];
         if let Some(open_at) = open_at
             && winui::button(
                 ui,
@@ -839,6 +863,33 @@ impl Progress {
             .clicked()
         {
             crate::launch::open_page(item.url.as_str());
+        }
+        if let Some(copy_at) = copy_at
+            && winui::button(
+                ui,
+                r(lower, copy_at.0, 206.0, copy_at.1, 22.0),
+                copy_error_label,
+                ButtonKind::Normal,
+                false,
+                None,
+            )
+            .clicked()
+            && let Some(err) = &item.error
+        {
+            crate::copy_text(ui.ctx(), err.clone());
+        }
+        if let Some(log_at) = log_at
+            && winui::button(
+                ui,
+                r(lower, log_at.0, 206.0, log_at.1, 22.0),
+                open_log_label,
+                ButtonKind::Normal,
+                false,
+                None,
+            )
+            .clicked()
+        {
+            crate::dialogs::open_log();
         }
         if winui::button(
             ui,

@@ -5,6 +5,9 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 
 ## [Unreleased]
 
+### Added
+- **Actionable error surfaces (P4.2)**: failed downloads show Copy error/Open log/Open address actions in the list context menu and progress dialog; failed grabber links offer Open in browser/Copy error/Open log; extraction failures show a dialog with Copy error/Open log/Extract again.
+
 ## [0.6.0-alpha.5] - 2026-11-29
 
 Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.

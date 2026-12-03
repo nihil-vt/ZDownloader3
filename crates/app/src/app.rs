@@ -391,6 +391,12 @@ pub(crate) enum Cmd {
     Open,
     OpenWith,
     OpenFolder,
+    /// Copy the selected failed download's error reason.
+    CopyError,
+    /// Open the application log in the file manager.
+    OpenLog,
+    /// Open the download address in the browser.
+    OpenAddress,
     Properties,
     /// Show or hide a list column (data slot).
     ToggleColumn(usize),
@@ -445,6 +451,10 @@ pub(crate) enum Cmd {
     GrabLinkCopyUrl(usize),
     /// Link grabber context menu on a link: copy its name to the clipboard.
     GrabLinkCopyName(usize),
+    /// Link grabber context menu on a link: copy its failure reason.
+    GrabLinkCopyError(usize),
+    /// Link grabber context menu on a link: open its address in the browser.
+    GrabLinkOpenBrowser(usize),
     /// Link grabber context menu on a link: open its package's folder.
     GrabLinkOpenFolder(usize),
     /// Link grabber context menu on a link: tick/untick it.
@@ -7636,6 +7646,16 @@ impl App {
                     ctx.copy_text(l.name.clone());
                 }
             }
+            Cmd::GrabLinkCopyError(i) => {
+                if let Some(text) = g.links.get(i).and_then(|l| l.error_text()) {
+                    ctx.copy_text(text);
+                }
+            }
+            Cmd::GrabLinkOpenBrowser(i) => {
+                if let Some(l) = g.links.get(i) {
+                    crate::launch::open_page(&l.found.url);
+                }
+            }
             Cmd::GrabLinkOpenFolder(i) => {
                 if let Some(l) = g.links.get(i)
                     && let Some(pk) = g.packages.get(l.pkg)
@@ -7727,6 +7747,8 @@ impl App {
                     | Cmd::GrabLinkRemove(..)
                     | Cmd::GrabLinkCopyUrl(..)
                     | Cmd::GrabLinkCopyName(..)
+                    | Cmd::GrabLinkCopyError(..)
+                    | Cmd::GrabLinkOpenBrowser(..)
                     | Cmd::GrabLinkOpenFolder(..)
                     | Cmd::GrabLinkToggle(..)
                     | Cmd::GrabPkgStart(..)
@@ -7977,6 +7999,21 @@ impl App {
                     dialogs::show_download_in_folder(&d, moved_away);
                 }
             }
+            Cmd::CopyError => {
+                let text = many
+                    .iter()
+                    .find_map(|id| self.item(*id).and_then(|i| i.error.clone()))
+                    .or_else(|| target.and_then(|id| self.item(id).and_then(|i| i.error.clone())));
+                if let Some(text) = text {
+                    crate::copy_text(ctx, text);
+                }
+            }
+            Cmd::OpenLog => dialogs::open_log(),
+            Cmd::OpenAddress => {
+                if let Some(item) = target.and_then(|id| self.item(id)) {
+                    crate::launch::open_page(item.url.as_str());
+                }
+            }
             Cmd::ToggleColumn(i) => self.list.visible[i] = !self.list.visible[i],
             Cmd::LimiterOn | Cmd::LimiterOff => {
                 self.settings.speed_limit_on = cmd == Cmd::LimiterOn;
@@ -8207,6 +8244,8 @@ impl App {
             | Cmd::GrabLinkRemove(_)
             | Cmd::GrabLinkCopyUrl(_)
             | Cmd::GrabLinkCopyName(_)
+            | Cmd::GrabLinkCopyError(_)
+            | Cmd::GrabLinkOpenBrowser(_)
             | Cmd::GrabLinkOpenFolder(_)
             | Cmd::GrabLinkToggle(_)
             | Cmd::GrabPkgStart(_)
@@ -9250,7 +9289,8 @@ impl App {
                         let Some(l) = self.grabber.as_ref().and_then(|g| g.links.get(i)) else {
                             return (Vec::new(), None);
                         };
-                        vec![
+                        let failed = l.error_text().is_some();
+                        let mut items = vec![
                             MenuEntry::Item("&Start", Cmd::GrabLinkStart(i), true, false),
                             MenuEntry::Item(
                                 if l.on { "&Uncheck" } else { "&Check" },
@@ -9267,9 +9307,32 @@ impl App {
                                 true,
                                 false,
                             ),
-                            MenuEntry::Sep,
-                            MenuEntry::Item("&Remove", Cmd::GrabLinkRemove(i), true, false),
-                        ]
+                        ];
+                        if failed {
+                            items.push(MenuEntry::Sep);
+                            // i18n: Link grabber context menu: open the failed link in the browser
+                            items.push(MenuEntry::Item(
+                                "Open in &browser",
+                                Cmd::GrabLinkOpenBrowser(i),
+                                true,
+                                false,
+                            ));
+                            items.push(MenuEntry::Item(
+                                "Copy &error",
+                                Cmd::GrabLinkCopyError(i),
+                                true,
+                                false,
+                            ));
+                            items.push(MenuEntry::Item("Open &log", Cmd::OpenLog, true, false));
+                        }
+                        items.push(MenuEntry::Sep);
+                        items.push(MenuEntry::Item(
+                            "&Remove",
+                            Cmd::GrabLinkRemove(i),
+                            true,
+                            false,
+                        ));
+                        items
                     }
                 };
                 (entries, None)
@@ -9363,6 +9426,21 @@ impl App {
                 && i.video.is_none()
                 && crate::extractq::archive_name(&i.file_name)
         });
+        let any_error = chosen.iter().any(|i| i.error.is_some());
+        let error_actions = if any_error {
+            if it.is_none() {
+                crate::errors::actions_for_message()
+            } else {
+                it.and_then(|i| i.failure_code.map(crate::errors::actions_for_code))
+                    .unwrap_or_else(crate::errors::actions_for_message)
+            }
+        } else {
+            Vec::new()
+        };
+        let can_open_address =
+            any_error && error_actions.contains(&crate::errors::ErrorAction::OpenAddress);
+        let can_copy_error = any_error;
+        let can_open_log = any_error;
         let torrent = it.and_then(|i| i.torrent.as_ref().map(|t| (i, t)));
         let mut entries = vec![
             // i18n: verb: opens the downloaded file
@@ -9393,6 +9471,19 @@ impl App {
             I("Verify checksum...", Cmd::VerifyChecksum, sel, false),
             // i18n: verb: unpack the downloaded archive (zip, 7z, rar) into its folder
             I("Extract", Cmd::Extract, extractable, false),
+        ];
+        if any_error {
+            entries.extend([
+                Sep,
+                // i18n: verb: open the download address in the browser
+                I("Open address", Cmd::OpenAddress, can_open_address, false),
+                // i18n: verb: copy the download's error reason to the clipboard
+                I("Copy error", Cmd::CopyError, can_copy_error, false),
+                // i18n: verb: open the application log in the file manager
+                I("Open log", Cmd::OpenLog, can_open_log, false),
+            ]);
+        }
+        entries.extend([
             Sep,
             // i18n: verb: removes the download from the list
             I("Remove", Cmd::Remove, any_idle, false),
@@ -9423,7 +9514,7 @@ impl App {
             Sep,
             // i18n: noun: opens the download's Properties window
             I("Properties", Cmd::Properties, sel, false),
-        ];
+        ]);
         // A torrent's own actions (#39), after Verify checksum.
         if let Some((i, spec)) = torrent {
             let busy = self.torrent_host.busy(&spec.hash);
@@ -12447,6 +12538,17 @@ impl App {
             && !matches!(d.show(ctx), Outcome::Open)
         {
             self.extracts.needs_7zip = None;
+        }
+        if let Some(d) = &mut self.extracts.failed {
+            match d.show(ctx) {
+                Outcome::Open => {}
+                Outcome::Closed => self.extracts.failed = None,
+                Outcome::Done(None) => self.extracts.failed = None,
+                Outcome::Done(Some(job)) => {
+                    self.extracts.failed = None;
+                    self.extracts.retry(job);
+                }
+            }
         }
         if let Some(d) = &mut self.extracts.ask {
             match d.show(ctx) {

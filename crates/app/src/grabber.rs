@@ -273,6 +273,14 @@ impl Link {
     fn category(&self) -> Category {
         self.category
     }
+
+    /// The full failure reason, when the link failed.
+    pub fn error_text(&self) -> Option<String> {
+        match &self.state {
+            LinkState::Failed { full, .. } => Some(full.clone()),
+            _ => None,
+        }
+    }
 }
 
 /// A link's category: a torrent's is Torrents, whatever its name says.

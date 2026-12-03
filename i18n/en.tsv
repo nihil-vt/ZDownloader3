@@ -805,7 +805,7 @@
 	Clipboard	Clipboard
 #. text in the Options window
 	Clock:	Clock:
-#. text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in torrentfiles.rs; text in standard windows
+#. text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; text in extracting archives (a download's log, the Archive password window); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in torrentfiles.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -882,6 +882,10 @@
 #. button in the Options window
 #. button: copy the sign-in code
 	Copy code	Copy code
+#. text in extracting archives (a download's log, the Archive password window); text in a download's progress window
+#. button in extract failed window: copy the failure reason
+#. button in a download's progress window: copy the failure reason
+	Copy error	Copy error
 #. text in the Link grabber window
 	Copy folder, password and archive options to every package; names stay unchanged.	Copy folder, password and archive options to every package; names stay unchanged.
 #. button in crashui.rs
@@ -905,6 +909,10 @@
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: its server ({host}) couldn't be reached, for the system's reason {cause}
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 	could not reach {host} ({cause})	could not reach {host} ({cause})
+#. text in extracting archives (a download's log, the Archive password window)
+#. in the "Extract failed" window: {name} is the archive's file name, {error} the reason
+#. {name} = a file name; {error} = an error message (keep the braces as they are)
+	Couldn't extract {name}: {error}	Couldn't extract {name}: {error}
 #. text in extracting archives (a download's log, the Archive password window)
 #. in a download's log: {name} is the archive's file name, {why} the reason
 #. {name} = a file name (keep the braces as they are)
@@ -1327,9 +1335,14 @@
 #. button in extracting archives (a download's log, the Archive password window)
 #. button: extract the archive with the password typed
 	Extract	Extract
+#. text in extracting archives (a download's log, the Archive password window)
+	Extract again	Extract again
 #. checkbox in the Options window
 #. Options → Archives check box (a Link grabber package has its own "Extract when done")
 	Extract archives when their download completes	Extract archives when their download completes
+#. window title in extracting archives (a download's log, the Archive password window)
+#. window title: an archive could not be extracted
+	Extract failed	Extract failed
 #. text in the Options window
 #. Options → Archives check box, greyed: HatchZip (a program's name, hatchzip.dev its site) isn't installed
 	Extract in place with HatchZip (hatchzip.dev, not installed)	Extract in place with HatchZip (hatchzip.dev, not installed)
@@ -2562,6 +2575,10 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a server that sent a web page instead of the file. The sentence is the cell's hover tip
 #. button in a download's progress window when the site sent a web page (a waiting page, a captcha) instead of the file: opens the download's link in the web browser
 	Open in browser	Open in browser
+#. text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in a download's progress window
+#. button in extract failed window: open the application log
+#. button in a download's progress window: open the application log
+	Open log	Open log
 #. checkbox in the Add torrent window
 	Open magnet links and .torrent files with zDownloader³	Open magnet links and .torrent files with zDownloader³
 #. text in extension.rs
@@ -3489,6 +3506,10 @@
 	the .torrent file kept for it is gone	the .torrent file kept for it is gone
 #. text in a download's Properties window
 	The address must be an http(s) or ftp(s) address	The address must be an http(s) or ftp(s) address
+#. text in a dialog box
+	The application log folder is not available.	The application log folder is not available.
+#. text in a dialog box
+	The application log has not been created yet.	The application log has not been created yet.
 #. text in extracting archives (a download's log, the Archive password window)
 	The archive could not be moved to the Recycle Bin: it was kept	The archive could not be moved to the Recycle Bin: it was kept
 #. text in extracting archives (a download's log, the Archive password window)
@@ -5396,10 +5417,16 @@ menu	Classic	Classic
 menu	Clear all &filters	Clear all &filters
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	Copy &error	Copy &error
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Copy &name	Copy &name
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Copy &URL	Copy &URL
+#. menu command in the main window
+#. verb: copy the download's error reason to the clipboard
+menu	Copy error	Copy error
 #. menu command in the main window
 menu	Copy magnet link	Copy magnet link
 #. menu command in the main window
@@ -5538,10 +5565,23 @@ menu	Open	Open
 menu	Open &folder	Open &folder
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	Open &log	Open &log
+#. menu command in the main window
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	Open &torrent file...	Open &torrent file...
 #. menu command in the main window
+#. verb: open the download address in the browser
+menu	Open address	Open address
+#. menu command in the main window
 menu	Open folder	Open folder
+#. menu command in the main window
+#. Link grabber context menu: open the failed link in the browser
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+menu	Open in &browser	Open in &browser
+#. menu command in the main window
+#. verb: open the application log in the file manager
+menu	Open log	Open log
 #. menu command in the main window
 #. View → Theme: opens the folder where theme files go (TOML or JSON)
 menu	Open themes folder	Open themes folder

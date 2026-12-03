@@ -20,7 +20,7 @@ use crate::winui::{self, ButtonKind, LIGHT_BG, LIGHT_TEXT, r};
 
 /// One archive to extract: its downloads (a split one's every volume) and where it goes.
 #[derive(Clone)]
-struct Job {
+pub(crate) struct Job {
     /// The downloads of its volumes, the first volume's first (its log tells the outcome).
     ids: Vec<u64>,
     /// The first volume (what is extracted).
@@ -62,6 +62,8 @@ pub struct Extracts {
     /// A 7z or RAR archive and no 7-Zip: said in a small window (once a session when it was
     /// extracted by itself; each time Extract is chosen).
     pub needs_7zip: Option<ToolDialog>,
+    /// A failed extraction: reason and actions.
+    pub failed: Option<FailedDialog>,
     told_7zip: bool,
 }
 
@@ -246,10 +248,14 @@ impl Extracts {
             }
             Err(e) => {
                 self.seen.remove(&job.archive);
-                note(items, failed(&name, &e));
+                let msg = failed(&name, &e);
+                note(items, msg.clone());
                 if matches!(e, Error::NoTool) && (job.by_hand || !self.told_7zip) {
                     self.told_7zip = true;
-                    self.needs_7zip = Some(ToolDialog { name });
+                    self.needs_7zip = Some(ToolDialog { name: name.clone() });
+                } else if self.failed.is_none() {
+                    self.failed = Some(FailedDialog::new(name, msg, job.archive.clone(), job));
+                    return;
                 }
                 return;
             }
@@ -340,6 +346,14 @@ impl Extracts {
             if self.seen.insert(job.archive.clone()) {
                 self.queue.push_front(job);
             }
+        }
+    }
+
+    /// Try an extraction again after a failure dialog.
+    pub fn retry(&mut self, job: Job) {
+        self.seen.remove(&job.archive);
+        if self.seen.insert(job.archive.clone()) {
+            self.queue.push_front(job);
         }
     }
 }
@@ -598,6 +612,94 @@ impl ToolDialog {
                 } else {
                     Outcome::Open
                 }
+            },
+        )
+    }
+}
+
+/// A failed extraction, with actions.
+pub struct FailedDialog {
+    name: String,
+    message: String,
+    archive: PathBuf,
+    job: Option<Job>,
+}
+
+impl FailedDialog {
+    fn new(name: String, message: String, archive: PathBuf, job: Job) -> Self {
+        Self {
+            name,
+            message,
+            archive,
+            job: Some(job),
+        }
+    }
+
+    /// `Done(Some(job))` = extract again; `Done(None)`/Closed = dismiss.
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<Job>> {
+        window(
+            ctx,
+            "extract-failed",
+            // i18n: window title: an archive could not be extracted
+            "Extract failed",
+            [430.0, 132.0],
+            false,
+            LIGHT_BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                let line = crate::i18n::fmt(
+                    // i18n: in the "Extract failed" window: {name} is the archive's file name, {error} the reason
+                    crate::i18n::t("Couldn't extract {name}: {error}"),
+                    &[
+                        ("name", &crate::i18n::isolate(&self.name)),
+                        ("error", &self.message),
+                    ],
+                );
+                winui::paragraph(
+                    &p,
+                    o.x + 11.0,
+                    o.y + 21.0,
+                    &line,
+                    LIGHT_TEXT(),
+                    o.x + 419.0,
+                    14.0,
+                );
+                let can_extract = self.archive.is_file();
+                let row = winui::buttons_light_right(
+                    ui,
+                    o,
+                    419.0,
+                    100.0,
+                    &[
+                        // i18n: button in extract failed window: copy the failure reason
+                        (crate::i18n::mark("Copy error"), ButtonKind::Normal),
+                        // i18n: button in extract failed window: open the application log
+                        (crate::i18n::mark("Open log"), ButtonKind::Normal),
+                        // i18n: button in extract failed window: try extracting again
+                        (
+                            crate::i18n::mark("Extract again"),
+                            if can_extract {
+                                ButtonKind::Normal
+                            } else {
+                                ButtonKind::Disabled
+                            },
+                        ),
+                        (crate::i18n::mark("Close"), ButtonKind::Default),
+                    ],
+                );
+                if row[0].clicked() {
+                    crate::copy_text(ui.ctx(), self.message.clone());
+                }
+                if row[1].clicked() {
+                    crate::dialogs::open_log();
+                }
+                if can_extract && row[2].clicked() {
+                    return Outcome::Done(self.job.take());
+                }
+                if row[3].clicked() || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
+                    return Outcome::Done(None);
+                }
+                Outcome::Open
             },
         )
     }

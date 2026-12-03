@@ -468,6 +468,8 @@ pub struct Item {
     pub description: String,
     pub last_try: Option<String>,
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_code: Option<crate::errors::FailureCode>,
     pub resumable: Option<bool>,
     /// The hash the finished file must have (Verify checksum…; beyond IDM, D-015).
     #[serde(default)]
@@ -1142,6 +1144,7 @@ impl Item {
             description: String::new(),
             last_try: None,
             error: None,
+            failure_code: None,
             resumable: None,
             checksum: None,
             added: Some(now_stamp()),
@@ -1276,6 +1279,14 @@ impl Item {
                 self.status = status;
                 // In the interface language; the engine's English when it gave no failure.
                 self.error = s.failure.as_ref().map(crate::errors::describe).or(s.error);
+                self.failure_code = match status {
+                    Status::Error => s
+                        .failure
+                        .as_ref()
+                        .map(crate::errors::FailureCode::from)
+                        .or(Some(crate::errors::FailureCode::Other)),
+                    _ => None,
+                };
                 // A video's streams kept after its merge failed: its own, for Delete.
                 if let Some(Live {
                     dl: Job::Video { job, .. },

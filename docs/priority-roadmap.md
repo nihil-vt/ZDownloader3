@@ -85,10 +85,10 @@ Legend: `P0` = ship/verify first, `P1` = core JD2 parity, `P2` = onboarding/ship
 - Done: repeatable checklist, CODEOWNERS/PR template, baseline record and active-Rust-test guard are in-tree.
 - Remaining: maintainer enables the documented `fork` branch ruleset in GitHub; workflows cannot enable branch protection.
 
-### P4.2 Error surfaces (retry/actionable reasons)
+### P4.2 Error surfaces (retry/actionable reasons) — ✅ done
 - Scope: failed lookup/download/extract: clear reason + actions (retry/open/copy/log).
-- Files: grabber/download item UI, error mapping.
-- Done: no silent failure; action visible.
+- Files: `crates/app/src/errors.rs`, `crates/app/src/app.rs`, `crates/app/src/progress.rs`, `crates/app/src/grabber.rs`, `crates/app/src/extractq.rs`, `crates/app/src/dialogs.rs`, `crates/app/src/model.rs`.
+- Done: classifier maps engine failures to actions; download list/progress show Copy error/Open log/Open address; grabber failed links show Open in browser/Copy error/Open log; extract failures show dialog with Copy error/Open log/Extract again.
 
 ### P4.3 Import/export robustness
 - Scope: MDM state + grabber packages export/import; versioned format; conflict handling.
