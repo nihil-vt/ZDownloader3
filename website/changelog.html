@@ -39,14 +39,9 @@
     <section class="section-block" style="padding-top:0">
       <div class="shell">
         <article class="glass prose prose-card">
-<h2>Changelog</h2>
+<h3 class="release-version" id="unreleased">[Unreleased]</h3>
 
-<p>Each release&#x27;s notes on GitHub come from its section here (<code>## [X.Y.Z]</code>, see</p>
-<p><code>.github/workflows/release.yml</code>).</p>
-
-<h3>[Unreleased]</h3>
-
-<h3>[0.6.0-beta.2] - 2026-12-03</h3>
+<h3 class="release-version" id="0-6-0-beta-2-2026-12-03">[0.6.0-beta.2] <span class="release-date">2026-12-03</span></h3>
 
 <p>Beta — for testing. Not marked as a GitHub prerelease; auto-update is unsigned in this fork (no MDM_RELEASE_KEY), so install updates manually.</p>
 
@@ -56,7 +51,7 @@
 <li><strong>Menu labels</strong>: renamed MDM menu labels to zD³ (<code>To/From zD³ state file...</code>, <code>Support &amp;zD³</code>).</li>
 </ul>
 
-<h3>[0.6.0-beta.1] - 2026-12-03</h3>
+<h3 class="release-version" id="0-6-0-beta-1-2026-12-03">[0.6.0-beta.1] <span class="release-date">2026-12-03</span></h3>
 
 <p>Beta — for testing. Not marked as a GitHub prerelease; auto-update is unsigned in this fork (no MDM_RELEASE_KEY), so install updates manually.</p>
 
@@ -72,7 +67,7 @@
 <li><strong>Disk test env robustness</strong>: tolerate sysinfo/tmpfs fs-name mismatch in <code>disk::tests::finds_the_volume_of_a_real_path</code> while keeping free-space checks.</li>
 </ul>
 
-<h3>[0.6.0-alpha.5] - 2026-11-29</h3>
+<h3 class="release-version" id="0-6-0-alpha-5-2026-11-29">[0.6.0-alpha.5] <span class="release-date">2026-11-29</span></h3>
 
 <p>Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.</p>
 
@@ -110,7 +105,7 @@
 <li><strong>Credential redaction at output boundaries</strong>: URL userinfo/query/fragment secrets, authorization/cookie headers, JSON/form fields, helper password/token flags, bearer tokens, helper stderr, panic messages, service errors, CLI output and automation/remote API list responses are redacted before they reach logs, the interface or reports. Regression tests and a source guard cover the boundaries.</li>
 </ul>
 
-<h3>[0.6.0-alpha.4] - 2026-11-17</h3>
+<h3 class="release-version" id="0-6-0-alpha-4-2026-11-17">[0.6.0-alpha.4] <span class="release-date">2026-11-17</span></h3>
 
 <p>Alpha — for testing only. Do not trust for downloads you cannot afford to lose. Bug reports welcome.</p>
 
@@ -138,7 +133,7 @@
 <li>Windows packaging (<code>build.ps1</code>, <code>mdm.iss</code>, Inno strings, 40+ installer language files) and macOS packaging (<code>build-macos.sh</code>, <code>tools/safari/**</code>). CI and the release workflow build Linux x86_64 + ARM64 only.</li>
 </ul>
 
-<h3>[Fork 0.5.2-zd3.1] - 2026-11-16</h3>
+<h3 class="release-version" id="fork-0-5-2-zd3-1-2026-11-16">[Fork 0.5.2-zd3.1] <span class="release-date">2026-11-16</span></h3>
 
 <p>First zDownloader³ fork build. Imports upstream Mister Download Manager and re-identifies it natively Linux-first with a JDownloader2 look.</p>
 
@@ -159,7 +154,7 @@
 <li>JD2 assets are never copied; analysis informed layout/behavior only</li>
 </ul>
 
-<h3>[0.6.0-alpha.1] - 2026-11-16</h3>
+<h3 class="release-version" id="0-6-0-alpha-1-2026-11-16">[0.6.0-alpha.1] <span class="release-date">2026-11-16</span></h3>
 
 <p>First ZDownloader³ fork pre-release. <strong>Alpha — for testing only. Do not trust for important downloads. Expect crash reports, missing icons in places and unfinished packaging. Bug reports welcome.</strong></p>
 
@@ -181,7 +176,7 @@
 <li>The JDownloader2 parser of JD2 itself (plugins/hosts) is not part of this release — see <code>docs/gap-plan.md</code></li>
 </ul>
 
-<h3>[Unreleased]</h3>
+<h3 class="release-version" id="unreleased">[Unreleased]</h3>
 
 <h4>Added</h4>
 
@@ -436,7 +431,7 @@
 <li>A download started in the browser (a video&#x27;s download button, a link, a magnet or .torrent) now opens only its dialog when the main window is hidden or minimized, instead of always bringing the full window up.</li>
 </ul>
 
-<h3>[0.5.2] - 2026-11-09</h3>
+<h3 class="release-version" id="0-5-2-2026-11-09">[0.5.2] <span class="release-date">2026-11-09</span></h3>
 
 <p>A big fixes release: YouTube and video downloads, crashes and freezes, downloads on slow disks, the Mac helper, plus a Safari extension, far more file types and a few new columns and options.</p>
 
@@ -503,7 +498,7 @@
 <li><strong>Sharp, evenly spaced text on Windows:</strong> letters no longer run together or drift apart. English and other Latin, Greek and Cyrillic text is drawn the way Windows draws its own classic controls, with each letter&#x27;s shape and width fitted together; every other script uses hinting suited to anti-aliased rendering (<a href="https://github.com/anefzaoui/misterdownloadmanager/issues/323">#323</a>, <a href="https://github.com/anefzaoui/misterdownloadmanager/issues/334">#334</a>).</li>
 </ul>
 
-<h3>[0.5.1] - 2026-11-08</h3>
+<h3 class="release-version" id="0-5-1-2026-11-08">[0.5.1] <span class="release-date">2026-11-08</span></h3>
 
 <p>YouTube fixes for the Download video button, and the button in Chrome, Edge and Brave.</p>
 
@@ -521,7 +516,7 @@
 <li>A page&#x27;s own short sounds (a click, a voice-search chime) are no longer listed in <strong>Media on this page</strong>.</li>
 </ul>
 
-<h3>[0.5.0] - 2026-11-08</h3>
+<h3 class="release-version" id="0-5-0-2026-11-08">[0.5.0] <span class="release-date">2026-11-08</span></h3>
 
 <h4>Added</h4>
 
@@ -2138,7 +2133,7 @@
 </ul>
 <p>  file over 10 MB isn&#x27;t read (it isn&#x27;t one). Peers see MDM&#x27;s major version only.</p>
 
-<h3>[0.2.4] - 2026-11-01</h3>
+<h3 class="release-version" id="0-2-4-2026-11-01">[0.2.4] <span class="release-date">2026-11-01</span></h3>
 
 <p>A fix for 0.2.3, whose toolbar buttons did nothing (only their drop-down arrows worked), and for</p>
 <p>dark mode, which drew everything a little bigger and in other places than day mode.</p>
@@ -2184,7 +2179,7 @@
 </ul>
 <p>  over them.</p>
 
-<h3>[0.2.3] - 2026-11-01</h3>
+<h3 class="release-version" id="0-2-3-2026-11-01">[0.2.3] <span class="release-date">2026-11-01</span></h3>
 
 <p>A fix for 0.2.2, which froze on every system as soon as Add URL opened, and crash reports, so the</p>
 <p>next problem like it is caught and fixed sooner.</p>
@@ -2233,7 +2228,7 @@
 <p>  itself. Everything clicked after that seemed to do nothing. A test now opens Add URL the way</p>
 <p>  you do, and a stricter check looks for this kind of hang in the whole app.</p>
 
-<h3>[0.2.2] - 2026-11-01</h3>
+<h3 class="release-version" id="0-2-2-2026-11-01">[0.2.2] <span class="release-date">2026-11-01</span></h3>
 
 <p>A sweep through every window for the small things that make a program feel finished: how each</p>
 <p>control looks and answers the mouse and the keyboard, dark mode everywhere, screen readers,</p>
@@ -2340,7 +2335,7 @@
 <p>  addresses without http://, duplicate links arriving together, imports that doubled</p>
 <p>  downloads, menu titles that shared access letters in French and other languages, and more.</p>
 
-<h3>[0.2.1] - 2026-10-31</h3>
+<h3 class="release-version" id="0-2-1-2026-10-31">[0.2.1] <span class="release-date">2026-10-31</span></h3>
 
 <h4>Added</h4>
 
@@ -2382,7 +2377,7 @@
 <p>  system and its version, how MDM was installed and its language filled in. Every report now</p>
 <p>  says which system and version it comes from.</p>
 
-<h3>[0.2.0] - 2026-10-31</h3>
+<h3 class="release-version" id="0-2-0-2026-10-31">[0.2.0] <span class="release-date">2026-10-31</span></h3>
 
 <p>Mac fixes from the first round of real use, found on every system and fixed there too; the</p>
 <p>menus and text boxes work as in any desktop program; and MDM works with AI assistants.</p>
@@ -2457,7 +2452,7 @@
 <p>  code 1 when the app answers with an error (the API is off, an unknown action), as they do when</p>
 <p>  the app isn&#x27;t running.</p>
 
-<h3>[0.1.0] - 2026-10-30</h3>
+<h3 class="release-version" id="0-1-0-2026-10-30">[0.1.0] <span class="release-date">2026-10-30</span></h3>
 
 <p>The first release: a free download manager for Windows, laid out the way Internet Download</p>
 <p>Manager users expect, with experimental builds for macOS and Linux.</p>

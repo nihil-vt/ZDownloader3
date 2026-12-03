@@ -543,18 +543,44 @@ pre .c { color: var(--text-faint); }
   color: var(--text);
 }
 .prose h4 {
-  font-size: .95rem;
+  font-size: .78rem;
   font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
   color: var(--primary);
-  margin-top: 1.25rem;
-  margin-bottom: .35rem;
+  margin-top: 1.5rem;
+  margin-bottom: .6rem;
 }
-.prose p, .prose li { color: var(--text-muted); line-height: 1.75; }
+.prose .release-version {
+  font-size: 1.45rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin-top: 2.75rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--outline);
+  color: var(--text);
+  scroll-margin-top: 6rem;
+}
+.prose .release-version:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.prose .release-date {
+  display: inline-block;
+  margin-left: .35rem;
+  font-size: .72em;
+  font-weight: 500;
+  color: var(--text-faint);
+  letter-spacing: 0;
+}
+.prose p, .prose li { color: var(--text-muted); line-height: 1.78; }
 .prose strong { color: var(--text); font-weight: 600; }
 .prose a { text-decoration: underline; text-decoration-color: rgba(139,227,209,.3); }
 .prose a:hover { text-decoration-color: var(--primary); }
-.prose ul, .prose ol { padding-left: 1.35rem; }
-.prose li + li { margin-top: .35rem; }
+.prose ul, .prose ol { padding-left: 1.35rem; margin: .5rem 0 1rem; }
+.prose li + li { margin-top: .65rem; }
+.prose li > strong:first-child { color: var(--text); }
 .prose li::marker { color: var(--primary); }
 .prose hr {
   border: 0;

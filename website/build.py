@@ -74,10 +74,16 @@ FOOTER = """        </article>
 """
 
 
-def md_to_html(md: str) -> str:
+def slugify(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return s or "section"
+
+
+def md_to_html(md: str, *, skip_intro: bool = False) -> str:
     out = []
     in_code = False
     code_lines = []
+    skipping_intro = skip_intro
     for raw in md.split("\n"):
         line = raw.rstrip("\n")
         if line.strip().startswith("```"):
@@ -91,13 +97,31 @@ def md_to_html(md: str) -> str:
         if in_code:
             code_lines.append(line)
             continue
+        if skipping_intro:
+            if re.match(r"^#{2,}\s+", line):
+                skipping_intro = False
+            else:
+                continue
         if not line.strip():
             out.append("")
             continue
         m = re.match(r"^(#{1,4})\s+(.*)$", line)
         if m:
             level = min(len(m.group(1)) + 1, 6)
-            out.append(f"<h{level}>{render_inline(m.group(2))}</h{level}>")
+            text = m.group(2).strip()
+            attrs = ""
+            if level == 3 and (re.match(r"^\[.+\]", text) or text.lower() == "unreleased"):
+                ident = slugify(text)
+                attrs = f' class="release-version" id="{html.escape(ident)}"'
+                label = html.escape(text)
+                mdate = re.match(r"^(\[.+\]|Unreleased)\s+-\s+(.+)$", text)
+                if mdate:
+                    label = f'{render_inline(mdate.group(1))} <span class="release-date">{html.escape(mdate.group(2))}</span>'
+                else:
+                    label = render_inline(text)
+                out.append(f"<h{level}{attrs}>{label}</h{level}>")
+                continue
+            out.append(f"<h{level}{attrs}>{render_inline(text)}</h{level}>")
             continue
         if line.startswith("> "):
             out.append(f"<blockquote><p>{render_inline(line[2:])}</p></blockquote>")
@@ -138,7 +162,7 @@ for name, title, kicker, blurb, src, current in pages:
         roadmap=' aria-current="page"' if current == "roadmap" else "",
         changelog=' aria-current="page"' if current == "changelog" else "",
     )
-    body = md_to_html(src.read_text(encoding="utf-8"))
+    body = md_to_html(src.read_text(encoding="utf-8"), skip_intro=(current == "changelog"))
     page = HEADER.format(title=title, kicker=kicker, blurb=blurb, nav=nav, description=blurb) + body + FOOTER
     (DST / name).write_text(page, encoding="utf-8")
     print("wrote", name)
