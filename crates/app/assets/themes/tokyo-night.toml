@@ -1,0 +1,25 @@
+# Tokyo Night.
+name = "Tokyo Night"
+icons = "mono"
+
+[seeds.light]
+background = "#d5d6db"
+surface = "#e1e2e7"
+header = "#c4c8da"
+text = "#343b58"
+accent = "#34548a"
+selection = "#b6badb"
+error = "#8c4351"
+warning = "#8f5e15"
+success = "#485e30"
+
+[seeds.dark]
+background = "#1a1b26"
+surface = "#16161e"
+header = "#16161e"
+text = "#c0caf5"
+accent = "#7aa2f7"
+selection = "#33467c"
+error = "#f7768e"
+warning = "#e0af68"
+success = "#9ece6a"

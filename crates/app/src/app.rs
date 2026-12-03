@@ -2157,7 +2157,6 @@ impl App {
     }
 
     /// The one download single-download commands act on (Properties, Open…).
-    #[allow(dead_code)]
     fn selected_item(&self) -> Option<&Item> {
         self.selection
             .one()
@@ -8596,7 +8595,6 @@ impl App {
     // ---- menus -----------------------------------------------------------------------------
 
     /// IDM 6.42's menus (notes/ui-spec/menus.md); unbuilt features are greyed out.
-    #[allow(dead_code)]
     fn menu_entries(&self, index: usize) -> Vec<MenuEntry<Cmd>> {
         use MenuEntry::{Item as I, Sep, Sub};
         let sel = self.selected_item();
@@ -8868,7 +8866,6 @@ impl App {
 
     /// View → Theme (#45): the built-in themes, the theme files in the themes folder, and a way
     /// to that folder. Picked, a theme applies at once.
-    #[allow(dead_code)]
     fn theme_menu(&self) -> MenuEntry<Cmd> {
         use MenuEntry::{Item as I, Radio, Sep, Sub};
         let chosen = self.settings.theme.as_str();
@@ -8908,6 +8905,60 @@ impl App {
         items.push(Radio("Aqua", Cmd::Theme("aqua"), true, on("aqua")));
         // i18n: View → Theme: a style theme's name (a white canvas, emerald fills, 6-point corners), a name: keep "Emerald" as written
         items.push(Radio("Emerald", Cmd::Theme("emerald"), true, on("emerald")));
+        items.push(Sep);
+        // i18n: View → Theme: a colour theme name; keep "Catppuccin Mocha" as written
+        items.push(Radio(
+            "Catppuccin Mocha",
+            Cmd::Theme("catppuccin-mocha"),
+            true,
+            on("catppuccin-mocha"),
+        ));
+        // i18n: View → Theme: a colour theme name; keep "Catppuccin Latte" as written
+        items.push(Radio(
+            "Catppuccin Latte",
+            Cmd::Theme("catppuccin-latte"),
+            true,
+            on("catppuccin-latte"),
+        ));
+        // i18n: View → Theme: a colour theme name; keep "Nord" as written
+        items.push(Radio("Nord", Cmd::Theme("nord"), true, on("nord")));
+        // i18n: View → Theme: a colour theme name; keep "Dracula" as written
+        items.push(Radio("Dracula", Cmd::Theme("dracula"), true, on("dracula")));
+        // i18n: View → Theme: a colour theme name; keep "Gruvbox Dark" as written
+        items.push(Radio(
+            "Gruvbox Dark",
+            Cmd::Theme("gruvbox-dark"),
+            true,
+            on("gruvbox-dark"),
+        ));
+        // i18n: View → Theme: a colour theme name; keep "Gruvbox Light" as written
+        items.push(Radio(
+            "Gruvbox Light",
+            Cmd::Theme("gruvbox-light"),
+            true,
+            on("gruvbox-light"),
+        ));
+        // i18n: View → Theme: a colour theme name; keep "Solarized Dark" as written
+        items.push(Radio(
+            "Solarized Dark",
+            Cmd::Theme("solarized-dark"),
+            true,
+            on("solarized-dark"),
+        ));
+        // i18n: View → Theme: a colour theme name; keep "Solarized Light" as written
+        items.push(Radio(
+            "Solarized Light",
+            Cmd::Theme("solarized-light"),
+            true,
+            on("solarized-light"),
+        ));
+        // i18n: View → Theme: a colour theme name; keep "Tokyo Night" as written
+        items.push(Radio(
+            "Tokyo Night",
+            Cmd::Theme("tokyo-night"),
+            true,
+            on("tokyo-night"),
+        ));
         let wal = crate::themefile::PYWAL;
         for e in self.theme_list.iter().filter(|e| e.path.is_some()) {
             if !files {
@@ -8935,7 +8986,6 @@ impl App {
 
     /// View → Interface size (#262): every window larger, as a browser zooms (Ctrl + / Ctrl − /
     /// Ctrl 0 too). The size shown is the zoom drawn now, a test run's MDM_ZOOM too.
-    #[allow(dead_code)]
     fn interface_size_menu(&self) -> MenuEntry<Cmd> {
         let now = crate::scale::of_zoom(self.zoom);
         let items = crate::scale::STEPS
@@ -8969,7 +9019,6 @@ impl App {
     /// what draws now isn't the choice: the system's API failed here (and why), OpenGL can't
     /// draw MDM here (#835), a software renderer draws, or the choice waits for the next start.
     #[cfg(gpu)]
-    #[allow(dead_code)]
     fn draw_with_menu(&self) -> MenuEntry<Cmd> {
         use crate::renderer::{self, Api, Why};
         use MenuEntry::{Item as I, Radio, Sep, Sub};
@@ -9200,7 +9249,6 @@ impl App {
     /// The list's right-click menu. With several downloads selected it acts on all of them
     /// (Resume, Stop, Remove, queues); commands for one download need one.
     /// View → Arrange files, also on the list's blank space.
-    #[allow(dead_code)]
     fn arrange_menu(&self) -> MenuEntry<Cmd> {
         use MenuEntry::{Item as I, Sub};
         let off = |label| I(label, Cmd::None, false, false);

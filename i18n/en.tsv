@@ -5414,6 +5414,12 @@ menu	By Transfer &Rate	By Transfer &Rate
 #. the trailing ... means it opens a window: keep it
 menu	C&ustomize URL List...	C&ustomize URL List...
 #. menu command in the main window
+#. View → Theme: a colour theme name; keep "Catppuccin Latte" as written
+menu	Catppuccin Latte	Catppuccin Latte
+#. menu command in the main window
+#. View → Theme: a colour theme name; keep "Catppuccin Mocha" as written
+menu	Catppuccin Mocha	Catppuccin Mocha
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	Check for &updates...	Check for &updates...
@@ -5472,6 +5478,9 @@ menu	Download &video from a page...	Download &video from a page...
 #. right-click → Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
 menu	Download in order	Download in order
 #. menu command in the main window
+#. View → Theme: a colour theme name; keep "Dracula" as written
+menu	Dracula	Dracula
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 menu	Draw with	Draw with
 #. menu command in the main window
@@ -5519,6 +5528,12 @@ menu	From &text file...	From &text file...
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	From MDM state &file...	From MDM state &file...
+#. menu command in the main window
+#. View → Theme: a colour theme name; keep "Gruvbox Dark" as written
+menu	Gruvbox Dark	Gruvbox Dark
+#. menu command in the main window
+#. View → Theme: a colour theme name; keep "Gruvbox Light" as written
+menu	Gruvbox Light	Gruvbox Light
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	H&elp contents	H&elp contents
@@ -5569,6 +5584,9 @@ menu	Native	Native
 #. menu command in the main window
 #. View → Draw with: a greyed note under "… didn't start here"; why: no graphics card here has a driver for that graphics system ("it")
 menu	No graphics card here has a driver for it	No graphics card here has a driver for it
+#. menu command in the main window
+#. View → Theme: a colour theme name; keep "Nord" as written
+menu	Nord	Nord
 #. menu command in the main window
 menu	On Double click	On Double click
 #. menu command in the main window
@@ -5685,6 +5703,12 @@ menu	Show &drop target	Show &drop target
 #. menu command in the main window
 menu	Show zDownloader³	Show zDownloader³
 #. menu command in the main window
+#. View → Theme: a colour theme name; keep "Solarized Dark" as written
+menu	Solarized Dark	Solarized Dark
+#. menu command in the main window
+#. View → Theme: a colour theme name; keep "Solarized Light" as written
+menu	Solarized Light	Solarized Light
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Speed &Limiter	Speed &Limiter
 #. menu command in the main window
@@ -5729,6 +5753,9 @@ menu	To &text file...	To &text file...
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	To MDM state &file...	To MDM state &file...
+#. menu command in the main window
+#. View → Theme: a colour theme name; keep "Tokyo Night" as written
+menu	Tokyo Night	Tokyo Night
 #. menu command in the main window; menu command in the main window (menus, toolbar, Categories pane)
 #. noun: the toolbar (submenu of View with its settings)
 menu	Toolbar	Toolbar

@@ -1,0 +1,25 @@
+# Solarized Light.
+name = "Solarized Light"
+icons = "mono"
+
+[seeds.light]
+background = "#fdf6e3"
+surface = "#eee8d5"
+header = "#eee8d5"
+text = "#073642"
+accent = "#268bd2"
+selection = "#cfe3f2"
+error = "#dc322f"
+warning = "#b58900"
+success = "#859900"
+
+[seeds.dark]
+background = "#002b36"
+surface = "#073642"
+header = "#073642"
+text = "#eee8d5"
+accent = "#268bd2"
+selection = "#0a4a5c"
+error = "#dc322f"
+warning = "#b58900"
+success = "#859900"

@@ -1,0 +1,25 @@
+# Nord - arctic, north-bluish theme.
+name = "Nord"
+icons = "mono"
+
+[seeds.light]
+background = "#eceff4"
+surface = "#e5e9f0"
+header = "#d8dee9"
+text = "#2e3440"
+accent = "#5e81ac"
+selection = "#c7d3e3"
+error = "#bf616a"
+warning = "#d08770"
+success = "#a3be8c"
+
+[seeds.dark]
+background = "#2e3440"
+surface = "#3b4252"
+header = "#3b4252"
+text = "#eceff4"
+accent = "#88c0d0"
+selection = "#4c566a"
+error = "#bf616a"
+warning = "#ebcb8b"
+success = "#a3be8c"

@@ -1,0 +1,25 @@
+# Catppuccin Latte - warm pastel light theme.
+name = "Catppuccin Latte"
+icons = "mono"
+
+[seeds.light]
+background = "#eff1f5"
+surface = "#e6e9ef"
+header = "#dce0e8"
+text = "#4c4f69"
+accent = "#1e66f5"
+selection = "#bcc0cc"
+error = "#d20f39"
+warning = "#df8e1d"
+success = "#40a02b"
+
+[seeds.dark]
+background = "#1e1e2e"
+surface = "#181825"
+header = "#11111b"
+text = "#cdd6f4"
+accent = "#89b4fa"
+selection = "#45475a"
+error = "#f38ba8"
+warning = "#f9e2af"
+success = "#a6e3a1"

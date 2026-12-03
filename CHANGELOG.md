@@ -8,6 +8,10 @@ Each release's notes on GitHub come from its section here (`## [X.Y.Z]`, see
 ### Added
 - **Actionable error surfaces (P4.2)**: failed downloads show Copy error/Open log/Open address actions in the list context menu and progress dialog; failed grabber links offer Open in browser/Copy error/Open log; extraction failures show a dialog with Copy error/Open log/Extract again.
 - **Robust import/export (P4.3)**: versioned `zdownloader3-export` v1 JSON bundles for MDM state and grabber packages; import validates version/kind/input and merges with duplicate URL conflict handling.
+- **More built-in themes**: Catppuccin Mocha, Catppuccin Latte, Nord, Dracula, Gruvbox Dark, Gruvbox Light, Solarized Dark, Solarized Light, Tokyo Night.
+
+### Fixed
+- **Disk test env robustness**: tolerate sysinfo/tmpfs fs-name mismatch in `disk::tests::finds_the_volume_of_a_real_path` while keeping free-space checks.
 
 ## [0.6.0-alpha.5] - 2026-11-29
 

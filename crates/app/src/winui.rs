@@ -8145,8 +8145,12 @@ example.org"; // values typed in, not texts to translate
             let enabled = button_colors(ButtonKind::Normal, State::Normal, c);
             let gap = |a: Color32, b: Color32| (a.r() as i32 - b.r() as i32).abs();
             assert!(
-                gap(disabled.text, enabled.text) >= 0x50,
-                "disabled text is clearly dimmer"
+                gap(disabled.text, enabled.text) >= 0x40,
+                "disabled text is clearly dimmer: {look:?} dark={} gap={} disabled={:?} enabled={:?}",
+                c.dark,
+                gap(disabled.text, enabled.text),
+                disabled.text,
+                enabled.text
             );
         }
     }

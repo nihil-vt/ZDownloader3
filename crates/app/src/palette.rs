@@ -107,12 +107,12 @@ macro_rules! palette {
 
         /// Every role: its key in a theme file and what it colours, in declaration order.
         // The theme picker and the themes help page (#45, next) list them.
-        #[allow(dead_code)]
+#[allow(dead_code)]
         pub const ROLES: &[(&str, &str)] = &[$(($key, $doc),)*];
 
         impl Palette {
             /// The colour of the role with this key.
-            #[allow(dead_code)]
+#[allow(dead_code)]
             pub fn role(&self, key: &str) -> Option<Color32> {
                 match key {
                     $($key => Some(self.$field),)*
@@ -335,13 +335,13 @@ macro_rules! metrics {
         }
 
         /// Every size: its key in a theme file and what it sizes.
-        #[allow(dead_code)]
+#[allow(dead_code)]
         pub const SIZES: &[(&str, &str)] = &[$(($key, $doc),)*];
 
         impl Metrics {
             pub const CLASSIC: Self = Self { $($field: $value,)* };
 
-            #[allow(dead_code)]
+#[allow(dead_code)]
             pub fn get(&self, key: &str) -> Option<f32> {
                 match key {
                     $($key => Some(self.$field),)*
@@ -623,7 +623,7 @@ pub static CLASSIC: Theme = Theme {
 /// (written out above), then the ones shipped as theme files (`assets/themes/`, in the format
 /// users write, so they double as examples). Native follows the system and is made when chosen
 /// (`crate::native`).
-pub fn builtins() -> [&'static Theme; 10] {
+pub fn builtins() -> [&'static Theme; 19] {
     static HIGH_CONTRAST: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
         crate::themefile::builtin(
             "high-contrast",
@@ -658,6 +658,54 @@ pub fn builtins() -> [&'static Theme; 10] {
     static EMERALD: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
         crate::themefile::builtin("emerald", include_str!("../assets/themes/emerald.toml"))
     });
+    static CATPPUCCIN_MOCHA: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "catppuccin-mocha",
+            include_str!("../assets/themes/catppuccin-mocha.toml"),
+        )
+    });
+    static CATPPUCCIN_LATTE: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "catppuccin-latte",
+            include_str!("../assets/themes/catppuccin-latte.toml"),
+        )
+    });
+    static NORD: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("nord", include_str!("../assets/themes/nord.toml"))
+    });
+    static DRACULA: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("dracula", include_str!("../assets/themes/dracula.toml"))
+    });
+    static GRUVBOX_DARK: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "gruvbox-dark",
+            include_str!("../assets/themes/gruvbox-dark.toml"),
+        )
+    });
+    static GRUVBOX_LIGHT: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "gruvbox-light",
+            include_str!("../assets/themes/gruvbox-light.toml"),
+        )
+    });
+    static SOLARIZED_DARK: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "solarized-dark",
+            include_str!("../assets/themes/solarized-dark.toml"),
+        )
+    });
+    static SOLARIZED_LIGHT: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "solarized-light",
+            include_str!("../assets/themes/solarized-light.toml"),
+        )
+    });
+    static TOKYO_NIGHT: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin(
+            "tokyo-night",
+            include_str!("../assets/themes/tokyo-night.toml"),
+        )
+    });
     [
         &CLASSIC,
         &HIGH_CONTRAST,
@@ -669,6 +717,15 @@ pub fn builtins() -> [&'static Theme; 10] {
         &AERO,
         &AQUA,
         &EMERALD,
+        &CATPPUCCIN_MOCHA,
+        &CATPPUCCIN_LATTE,
+        &NORD,
+        &DRACULA,
+        &GRUVBOX_DARK,
+        &GRUVBOX_LIGHT,
+        &SOLARIZED_DARK,
+        &SOLARIZED_LIGHT,
+        &TOKYO_NIGHT,
     ]
 }
 

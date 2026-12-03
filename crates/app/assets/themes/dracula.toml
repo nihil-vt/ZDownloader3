@@ -1,0 +1,25 @@
+# Dracula - dark theme.
+name = "Dracula"
+icons = "mono"
+
+[seeds.light]
+background = "#f8f8f2"
+surface = "#ffffff"
+header = "#f0f0e8"
+text = "#282a36"
+accent = "#6272a4"
+selection = "#d6d8e8"
+error = "#ff5555"
+warning = "#b58900"
+success = "#2e8b57"
+
+[seeds.dark]
+background = "#282a36"
+surface = "#21222c"
+header = "#21222c"
+text = "#f8f8f2"
+accent = "#bd93f9"
+selection = "#44475a"
+error = "#ff5555"
+warning = "#f1fa8c"
+success = "#50fa7b"

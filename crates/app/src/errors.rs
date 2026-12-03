@@ -23,9 +23,6 @@ pub enum ErrorAction {
     CopyReason,
     /// Open the application log.
     OpenLog,
-    /// Install or locate 7-Zip for extraction.
-    #[allow(dead_code)]
-    Install7Zip,
 }
 
 /// Stable, serializable failure category for persisted items.
@@ -106,12 +103,6 @@ impl From<&Error> for FailureCode {
             | Error::Io(_) => FailureCode::Other,
         }
     }
-}
-
-/// Actions the UI should offer for an engine download failure.
-#[allow(dead_code)]
-pub fn actions_for(e: &Error) -> Vec<ErrorAction> {
-    actions_for_code(FailureCode::from(e))
 }
 
 /// Actions for a persisted failure category.
@@ -911,7 +902,6 @@ mod tests {
         ];
         for (err, code) in cases {
             assert_eq!(FailureCode::from(&err), code, "{err:?}");
-            assert_eq!(actions_for(&err), actions_for_code(code), "{err:?}");
         }
     }
 }
