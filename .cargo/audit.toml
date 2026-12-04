@@ -2,12 +2,6 @@
 # Revisit when upstream deps release compatible versions.
 [advisories]
 ignore = [
-  # ringbuf 0.4.8: double free/UAF on Drop panic (fix >=0.5.2).
-  # Blocked by librqbit-utp 0.7.0 requiring ringbuf ^0.4.7 (rqbit fork).
-  "RUSTSEC-2026-0293",
-  # ruzstd 0.7.3: decompression bomb/OOM (fix >=0.9.1).
-  # Blocked by wholesym/samply-symbols/object 0.36.7 requiring ruzstd ^0.7.0.
-  "RUSTSEC-2026-0344",
   # chrono unmaintained; transitive, migration non-trivial.
   "RUSTSEC-2026-0543",
   # proc-macro-error unmaintained; transitive.

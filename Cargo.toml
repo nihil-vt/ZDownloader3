@@ -268,3 +268,7 @@ wgpu-core-deps-windows-linux-android = { git = "https://github.com/anefzaoui/wgp
 wgpu-hal = { git = "https://github.com/anefzaoui/wgpu.git", rev = "1c6f336e239ff7bc46b4dec194f1d96d3d4f8e04" }
 wgpu-naga-bridge = { git = "https://github.com/anefzaoui/wgpu.git", rev = "1c6f336e239ff7bc46b4dec194f1d96d3d4f8e04" }
 wgpu-types = { git = "https://github.com/anefzaoui/wgpu.git", rev = "1c6f336e239ff7bc46b4dec194f1d96d3d4f8e04" }
+# Patched to fix RUSTSEC-2026-0344 (ruzstd): object 0.36.7 bumped to ruzstd 0.9.1.
+object = { path = "tools/patches/object-0.36.7" }
+# Patched to fix RUSTSEC-2026-0293 (ringbuf) - librqbit-utp master uses ringbuf 0.5.2.
+librqbit-utp = { git = "https://github.com/ikatson/librqbit-utp", rev = "06e1c53c8df6edb2830d6aab64a6d4bed8479908" }
