@@ -2,13 +2,9 @@
 # Revisit when upstream deps release compatible versions.
 [advisories]
 ignore = [
-  # chrono unmaintained; transitive, migration non-trivial.
+  # chrono unmaintained; pulled by our crates and librqbit-dht fork.
   "RUSTSEC-2026-0543",
-  # proc-macro-error unmaintained; transitive.
-  "RUSTSEC-2024-0370",
-  # glib unsound VariantStrIter; GTK3 stack transitive.
-  "RUSTSEC-2024-0429",
-  # zbus_names/zvariant/zvariant_derive unmaintained; merged into zbus 6.x, transitive.
+  # zbus_names/zvariant/zvariant_derive unmaintained; merged into zbus 6.x, tied to accesskit/egui zbus 5.
   "RUSTSEC-2026-0371",
   "RUSTSEC-2026-0370",
   "RUSTSEC-2026-0372",

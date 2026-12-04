@@ -1,0 +1,136 @@
+[package]
+name = "suppaftp"
+version = "13.1.0"
+authors = ["Christian Visintin <christian.visintin1997@gmail.com>"]
+categories = ["network-programming"]
+documentation = "https://docs.rs/suppaftp/"
+edition = "2024"
+include = [
+  "examples/**/*",
+  "src/**/*",
+  ]
+keywords = ["ftp", "ftps", "network-protocol", "async", "ftp-client"]
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/veeso/suppaftp"
+rust-version = "1.88.0"
+description = "A super FTP/FTPS client library for Rust"
+
+[lib]
+name = "suppaftp"
+path = "src/lib.rs"
+
+[dependencies]
+async-native-tls-crate = { package = "async-native-tls", version = "0.6", default-features = false, optional = true }
+async-trait = { version = "0.1", optional = true }
+futures-rustls = { version = "0.26", default-features = false, features = ["tls12", "logging"], optional = true }
+jiff = { version = "1", default-features = false, features = ["std"] }
+lazy-regex = "3"
+log = "0.4"
+native-tls-crate = { package = "native-tls", version = "0.2", optional = true }
+pin-project = { version = "1", optional = true }
+rustls-crate = { package = "rustls", version = "0.23", default-features = false, features = ["logging", "std", "tls12"], optional = true }
+rustls-pki-types = { version = "1", features = ["alloc"], optional = true }
+smol = { version = "2", optional = true }
+thiserror = "2"
+tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"], optional = true }
+tokio-rustls-crate = { package = "tokio-rustls", version = "0.26", default-features = false, features = ["logging", "tls12"], optional = true }
+
+[dev-dependencies]
+env_logger = "0.11"
+pretty_assertions = "1"
+rand = "0.10"
+testcontainers = { version = "0.28", features = ["blocking"] }
+webpki-roots = "1"
+
+[features]
+default = []
+
+# Sync features
+native-tls = ["native-tls-crate", "secure"]
+native-tls-vendored = ["native-tls", "native-tls-crate/vendored"]
+rustls-aws-lc-rs = ["rustls-crate", "rustls-crate/aws-lc-rs", "secure"]
+rustls-ring = ["rustls-crate", "rustls-crate/ring", "secure"]
+secure = []
+
+# Async features
+async-secure = []
+
+# Deprecated features (kept for implicit FTPS compatibility)
+deprecated = []
+
+# Smol features
+smol = ["dep:async-trait", "dep:pin-project", "dep:smol"]
+smol-async-native-tls = [
+  "async-native-tls-crate/futures-util",
+  "async-native-tls-crate/runtime-smol",
+  "async-secure",
+  "dep:async-native-tls-crate",
+  "smol",
+]
+smol-async-native-tls-vendored = [
+  "async-native-tls-crate/vendored",
+  "smol-async-native-tls",
+]
+smol-rustls-aws-lc-rs = [
+  "async-secure",
+  "dep:futures-rustls",
+  "dep:rustls-pki-types",
+  "futures-rustls/aws-lc-rs",
+  "smol",
+]
+smol-rustls-ring = [
+  "async-secure",
+  "dep:futures-rustls",
+  "dep:rustls-pki-types",
+  "futures-rustls/ring",
+  "smol",
+]
+
+# Tokio
+tokio = ["dep:tokio", "dep:async-trait", "dep:pin-project"]
+tokio-rustls-aws-lc-rs = [
+  "dep:tokio-rustls-crate",
+  "dep:rustls-pki-types",
+  "async-secure",
+  "tokio",
+  "tokio-rustls-crate/aws-lc-rs",
+]
+tokio-rustls-ring = [
+  "dep:tokio-rustls-crate",
+  "dep:rustls-pki-types",
+  "async-secure",
+  "tokio",
+  "tokio-rustls-crate/ring",
+]
+tokio-async-native-tls = [
+  "tokio",
+  "dep:async-native-tls-crate",
+  "async-native-tls-crate/runtime-tokio",
+  "async-secure",
+]
+tokio-async-native-tls-vendored = [
+  "tokio-async-native-tls",
+  "async-native-tls-crate/vendored",
+]
+
+# Misc features
+
+# Disable logging
+no-log = ["log/max_level_off"]
+
+[package.metadata.docs.rs]
+features = [
+  "native-tls",
+  "rustls-aws-lc-rs",
+  "smol",
+  "tokio",
+  "tokio-async-native-tls",
+  "smol-rustls-aws-lc-rs",
+  "tokio-rustls-aws-lc-rs",
+]
+rustdoc-args = ["--cfg", "docsrs"]
+
+[[example]]
+name = "rustls"
+required-features = ["rustls-aws-lc-rs"]

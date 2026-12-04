@@ -326,8 +326,10 @@ impl Site {
             Err(e) => return Err(lost(e)),
         };
         let modified = match s.mdtm(&self.path).await {
-            Ok(t) => u64::try_from(t.and_utc().timestamp())
+            Ok(t) => t
+                .to_zoned_datetime(jiff::tz::TimeZone::UTC)
                 .ok()
+                .and_then(|z| u64::try_from(z.timestamp().as_second()).ok())
                 .map(|secs| SystemTime::UNIX_EPOCH + Duration::from_secs(secs)),
             Err(FtpError::UnexpectedResponse(_)) => None,
             Err(e) => return Err(lost(e)),
