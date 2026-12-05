@@ -2,7 +2,7 @@
 //! modes, as IDM's. Queues on the left; on the right the selected queue's Schedule and Files in
 //! the queue, or the Download limits page. Edits stay in a draft until Apply, Start now or Close.
 
-use chrono::{Datelike, Duration as Days, NaiveDate};
+use jiff::civil;
 use egui::{Color32, Pos2, Rect, Sense, Ui, pos2, vec2};
 
 use crate::chrome::{IconKey, ShellIcons};
@@ -65,7 +65,7 @@ struct Form {
     start_at_on: bool,
     start_at: (u8, u8, u8),
     once: bool,
-    date: NaiveDate,
+    date: civil::Date,
     days: [bool; 7],
     stop_at_on: bool,
     stop_at: (u8, u8, u8),
@@ -85,7 +85,7 @@ struct Form {
 impl Form {
     fn of(q: &Queue) -> Self {
         let s = &q.schedule;
-        let today = crate::clock::now().date_naive();
+        let today = crate::clock::now().date();
         Form {
             start_on_startup: s.start_on_startup,
             start_at_on: s.start_at.is_some(),
@@ -93,7 +93,7 @@ impl Form {
             once: s.once.is_some(),
             date: s
                 .once
-                .and_then(|(y, m, d)| NaiveDate::from_ymd_opt(y, m, d))
+                .and_then(|(y, m, d)| civil::Date::new(i16::try_from(y).ok()?, i8::try_from(m).ok()?, i8::try_from(d).ok()?).ok())
                 .unwrap_or(today),
             days: s.days,
             stop_at_on: s.stop_at.is_some(),
@@ -121,7 +121,7 @@ impl Form {
         s.start_on_startup = self.start_on_startup;
         s.start_at = self.start_at_on.then_some(self.start_at);
         s.once = (self.start_at_on && self.once)
-            .then(|| (self.date.year(), self.date.month(), self.date.day()));
+            .then(|| (self.date.year() as i32, self.date.month() as u32, self.date.day() as u32));
         s.days = self.days;
         s.stop_at = self.stop_at_on.then_some(self.stop_at);
         s.retries = self
@@ -726,7 +726,7 @@ impl Scheduler {
         }
         // A start that can never come says so where it is set (the queue just never ran).
         if f.start_at_on {
-            let today = crate::clock::now().date_naive();
+            let today = crate::clock::now().date();
             let (bad, rc, why) = if f.once {
                 (
                     f.date < today,
@@ -927,7 +927,7 @@ impl Scheduler {
                 Some(e) => (e.to_owned(), None, true),
                 None => {
                     f.apply_to(&mut q);
-                    let now = crate::clock::now().naive_local();
+                    let now = crate::clock::now().datetime();
                     match crate::wake::next_start(&q.schedule, now) {
                         Some(start) => (wake_note(crate::wake::wake_for(start, now)), None, false),
                         None => (String::new(), None, false),
@@ -1396,12 +1396,11 @@ fn support_reason(s: &crate::wake::Support) -> Option<&'static str> {
 }
 
 /// "The computer will be woken on 06/11/2026 at 22:59:00", in the formats in use.
-fn wake_note(at: chrono::NaiveDateTime) -> String {
-    use chrono::Timelike;
+fn wake_note(at: jiff::civil::DateTime) -> String {
     let time = crate::regional::time_text(
-        at.hour(),
-        at.minute(),
-        at.second(),
+        at.hour() as u32,
+        at.minute() as u32,
+        at.second() as u32,
         crate::regional::current().clock24,
     );
     crate::i18n::fmt(
@@ -1447,8 +1446,8 @@ fn close_pickers(ctx: &egui::Context, focus: &mut Focus) {
     let key = egui::Id::unique(("date-picker", "once-at"));
     ctx.data_mut(|d| {
         d.remove::<bool>(key);
-        d.remove::<NaiveDate>(key.with("month"));
-        d.remove::<NaiveDate>(key.with("cursor"));
+        d.remove::<civil::Date>(key.with("month"));
+        d.remove::<civil::Date>(key.with("cursor"));
     });
 }
 
@@ -1742,14 +1741,17 @@ const SHORT_DAYS: [&str; 7] = [
 ];
 
 /// `date` moved by `n` months, the day clamped to the month's length.
-fn add_months(date: NaiveDate, n: i32) -> NaiveDate {
-    let total = date.year() * 12 + date.month0() as i32 + n;
-    let (y, m) = (total.div_euclid(12), total.rem_euclid(12) as u32 + 1);
+fn add_months(date: civil::Date, n: i32) -> civil::Date {
+    let total = date.year() as i32 * 12 + (date.month() as i32 - 1) + n;
+    let (y, m) = (total.div_euclid(12), total.rem_euclid(12) + 1);
     let mut d = date.day();
     loop {
-        if let Some(x) = NaiveDate::from_ymd_opt(y, m, d) {
-            return x;
+        if let (Ok(y), Ok(m), Ok(day)) = (i16::try_from(y), i8::try_from(m), i8::try_from(d)) {
+            if let Ok(x) = civil::Date::new(y, m, day) {
+                return x;
+            }
         }
+        if d <= 1 { return date; }
         d -= 1;
     }
 }
@@ -1760,7 +1762,7 @@ fn add_months(date: NaiveDate, n: i32) -> NaiveDate {
 fn date_picker(
     ui: &mut Ui,
     mut rc: Rect,
-    date: &mut NaiveDate,
+    date: &mut civil::Date,
     enabled: bool,
     id: &'static str,
     focus: &mut Focus,
@@ -1788,10 +1790,10 @@ fn date_picker(
         };
         let widths = [
             name(
-                WEEKDAYS[date.weekday().num_days_from_sunday() as usize],
+                WEEKDAYS[date.weekday().to_sunday_zero_offset() as usize],
                 wd_comma,
             ),
-            name(MONTHS[date.month0() as usize], ""),
+            name(MONTHS[(date.month() - 1) as usize], ""),
             winui::text_width(&p, &format!("00{day_comma}")).ceil(),
             winui::text_width(&p, "0000").ceil(),
         ];
@@ -1827,7 +1829,7 @@ fn date_picker(
     let base = winui::baseline_in(rc.top(), rc.height());
     let wd = format!(
         "{}{wd_comma}",
-        crate::i18n::t(WEEKDAYS[date.weekday().num_days_from_sunday() as usize])
+        crate::i18n::t(WEEKDAYS[date.weekday().to_sunday_zero_offset() as usize])
     );
     // A date in words: its fields from the leading edge (the weekday at the right in RTL), the
     // chevron at the trailing edge.
@@ -1839,7 +1841,7 @@ fn date_picker(
             &p,
             rc.left() + xs[1],
             base,
-            crate::i18n::t(MONTHS[date.month0() as usize]),
+            crate::i18n::t(MONTHS[(date.month() - 1) as usize]),
             sel == Some(1),
             enabled,
         ),
@@ -1901,7 +1903,7 @@ fn date_picker(
         let (step, typed, mv) = picker_keys(ui, hover.hovered());
         if step != 0 {
             *date = match f {
-                0 | 2 => *date + Days::days(step as i64),
+                0 | 2 => *date + jiff::Span::new().days(step as i64),
                 1 => add_months(*date, step),
                 _ => add_months(*date, 12 * step),
             };
@@ -1916,10 +1918,12 @@ fn date_picker(
             focus.typed.push(char::from_digit(d, 10).unwrap_or('0'));
             let n: i32 = focus.typed.parse().unwrap_or(0);
             let candidate = match f {
-                1 => NaiveDate::from_ymd_opt(date.year(), n.clamp(1, 12) as u32, 1)
-                    .map(|first| add_months(first, 0).with_day(date.day()).unwrap_or(first)),
-                2 => date.with_day(n.max(1) as u32),
-                3 if focus.typed.len() == 4 => date.with_year(n),
+                1 => i8::try_from(n.clamp(1, 12))
+                    .ok()
+                    .and_then(|m| civil::Date::new(date.year(), m, 1).ok())
+                    .map(|first| add_months(first, 0).with().day(date.day()).build().ok().unwrap_or(first)),
+                2 => i8::try_from(n.max(1)).ok().and_then(|d| date.with().day(d).build().ok()),
+                3 if focus.typed.len() == 4 => i16::try_from(n).ok().and_then(|y| date.with().year(y).build().ok()),
                 _ => None,
             };
             if let Some(c) = candidate {
@@ -1948,8 +1952,8 @@ fn date_picker(
     if !open {
         // Opened again, it shows the chosen date's month.
         ui.data_mut(|d| {
-            d.remove::<NaiveDate>(key.with("month"));
-            d.remove::<NaiveDate>(key.with("cursor"));
+            d.remove::<civil::Date>(key.with("month"));
+            d.remove::<civil::Date>(key.with("cursor"));
         });
     }
     ui.data_mut(|d| d.insert_temp(key, open));
@@ -1958,24 +1962,24 @@ fn date_picker(
 /// The month calendar under a date picker, as Windows' has it: the arrows move a day cursor
 /// (Left / Right a day, Up / Down a week), Page Up / Down a month, Enter picks it, and Today
 /// at the bottom. Returns the day picked, and whether the pointer is over the calendar.
-fn calendar(ui: &mut Ui, key: egui::Id, under: Rect, date: NaiveDate) -> (Option<NaiveDate>, bool) {
+fn calendar(ui: &mut Ui, key: egui::Id, under: Rect, date: civil::Date) -> (Option<civil::Date>, bool) {
     let month_key = key.with("month");
     let cursor_key = key.with("cursor");
-    let mut cursor: NaiveDate = ui.data(|d| d.get_temp(cursor_key)).unwrap_or(date);
-    let mut month: NaiveDate = ui
+    let mut cursor: civil::Date = ui.data(|d| d.get_temp(cursor_key)).unwrap_or(date);
+    let mut month: civil::Date = ui
         .data(|d| d.get_temp(month_key))
-        .unwrap_or_else(|| date.with_day(1).unwrap_or(date));
+        .unwrap_or_else(|| date.with().day(1).build().ok().unwrap_or(date));
     let (cw, ch) = (28.0, 19.0);
     let size = vec2(cw * 7.0 + 12.0, 26.0 + 18.0 + ch * 6.0 + 8.0 + 18.0);
     let mut picked = None;
-    let today = crate::clock::now().date_naive();
+    let today = crate::clock::now().date();
     // The keys (the week runs from the right in RTL: Left and Right swap there).
     let back = if winui::rtl() { 1 } else { -1 };
     let moves = [
-        (egui::Key::ArrowLeft, Days::days(1), back),
-        (egui::Key::ArrowRight, Days::days(1), -back),
-        (egui::Key::ArrowUp, Days::days(7), -1),
-        (egui::Key::ArrowDown, Days::days(7), 1),
+        (egui::Key::ArrowLeft, jiff::Span::new().days(1), back),
+        (egui::Key::ArrowRight, jiff::Span::new().days(1), -back),
+        (egui::Key::ArrowUp, jiff::Span::new().days(7), -1),
+        (egui::Key::ArrowDown, jiff::Span::new().days(7), 1),
     ];
     let before = cursor;
     for (k, by, dir) in moves {
@@ -1994,7 +1998,7 @@ fn calendar(ui: &mut Ui, key: egui::Id, under: Rect, date: NaiveDate) -> (Option
     }
     // A moved cursor brings its month.
     if cursor != before {
-        month = cursor.with_day(1).unwrap_or(month);
+        month = cursor.with().day(1).build().ok().unwrap_or(month);
     }
     // Under the picker's leading edge; the month laid out in English (the week from the right
     // in RTL), each part made where it is on screen.
@@ -2014,7 +2018,7 @@ fn calendar(ui: &mut Ui, key: egui::Id, under: Rect, date: NaiveDate) -> (Option
                 // i18n: the calendar's title: {month} = a month's name, {year} = its year
                 crate::i18n::t("{month} {year}"),
                 &[
-                    ("month", crate::i18n::t(MONTHS[month.month0() as usize])),
+                    ("month", crate::i18n::t(MONTHS[(month.month() - 1) as usize])),
                     ("year", &crate::i18n::ltr(&month.year().to_string())),
                 ],
             );
@@ -2058,10 +2062,10 @@ fn calendar(ui: &mut Ui, key: egui::Id, under: Rect, date: NaiveDate) -> (Option
                     LIGHT_DISABLED(),
                 );
             }
-            let lead = (month.weekday().num_days_from_sunday() as i64 + 7 - start as i64) % 7;
-            let first = month - Days::days(lead);
+            let lead = (month.weekday().to_sunday_zero_offset() as i64 + 7 - start as i64) % 7;
+            let first = month - jiff::Span::new().days(lead);
             for k in 0..42i64 {
-                let day = first + Days::days(k);
+                let day = first + jiff::Span::new().days(k);
                 let (col, row) = ((k % 7) as f32, (k / 7) as f32);
                 let cell =
                     Rect::from_min_size(pos2(x0 + cw * col, y0 + 18.0 + ch * row), vec2(cw, ch));
@@ -2134,7 +2138,7 @@ fn calendar(ui: &mut Ui, key: egui::Id, under: Rect, date: NaiveDate) -> (Option
         });
     let over = area.response.contains_pointer();
     if picked.is_some() {
-        ui.data_mut(|d| d.remove::<NaiveDate>(month_key));
+        ui.data_mut(|d| d.remove::<civil::Date>(month_key));
     } else {
         ui.data_mut(|d| {
             d.insert_temp(month_key, month);
@@ -2227,14 +2231,14 @@ mod tests {
 
     #[test]
     fn months_clamp_their_last_day() {
-        let jan31 = NaiveDate::from_ymd_opt(2026, 1, 31).unwrap();
+        let jan31 = civil::date(2026, 1, 31);
         assert_eq!(
             add_months(jan31, 1),
-            NaiveDate::from_ymd_opt(2026, 2, 28).unwrap()
+            civil::date(2026, 2, 28)
         );
         assert_eq!(
             add_months(jan31, -2),
-            NaiveDate::from_ymd_opt(2025, 11, 30).unwrap()
+            civil::date(2025, 11, 30)
         );
     }
 }

@@ -1244,10 +1244,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
  "serde",
- "wasm-bindgen",
  "windows-link 0.2.1",
 ]
 
@@ -4171,7 +4169,6 @@ dependencies = [
 [[package]]
 name = "librqbit-bencode"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "arrayvec",
@@ -4187,7 +4184,6 @@ dependencies = [
 [[package]]
 name = "librqbit-buffers"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "bytes",
  "librqbit-clone-to-owned",
@@ -4198,7 +4194,6 @@ dependencies = [
 [[package]]
 name = "librqbit-clone-to-owned"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "bytes",
 ]
@@ -4206,7 +4201,6 @@ dependencies = [
 [[package]]
 name = "librqbit-core"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "bytes",
@@ -4235,15 +4229,14 @@ dependencies = [
 [[package]]
 name = "librqbit-dht"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "backon",
  "bytes",
- "chrono",
  "dashmap",
  "futures",
  "indexmap 2.14.2",
+ "jiff 1.1.0",
  "leaky-bucket",
  "librqbit-bencode",
  "librqbit-buffers",
@@ -4282,7 +4275,6 @@ dependencies = [
 [[package]]
 name = "librqbit-lsd"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "atoi",
@@ -4301,7 +4293,6 @@ dependencies = [
 [[package]]
 name = "librqbit-peer-protocol"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "bitvec",
@@ -4321,7 +4312,6 @@ dependencies = [
 [[package]]
 name = "librqbit-sha1-wrapper"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "assert_cfg",
  "aws-lc-rs",
@@ -4330,7 +4320,6 @@ dependencies = [
 [[package]]
 name = "librqbit-tracker-comms"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -4358,7 +4347,6 @@ dependencies = [
 [[package]]
 name = "librqbit-upnp"
 version = "9.1.0"
-source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
 dependencies = [
  "anyhow",
  "bstr",
@@ -4575,7 +4563,6 @@ dependencies = [
  "base64 0.23.1",
  "brotli 9.1.1",
  "brotli-decompressor 6.2.0",
- "chrono",
  "craft-atomic",
  "craft-i18n",
  "dirs 7.0.0",
@@ -4586,6 +4573,7 @@ dependencies = [
  "egui_extras",
  "egui_system_font_provider",
  "image",
+ "jiff 1.1.0",
  "libc",
  "mdm-cli",
  "mdm-cnl",
@@ -4670,8 +4658,8 @@ name = "mdm-crash"
 version = "0.6.0-beta.2"
 dependencies = [
  "breakpad-symbols",
- "chrono",
  "crash-handler",
+ "jiff 1.1.0",
  "libc",
  "mdm-engine",
  "minidump",
@@ -4695,8 +4683,8 @@ name = "mdm-debrid"
 version = "0.6.0-beta.2"
 dependencies = [
  "bytes",
- "chrono",
  "futures",
+ "jiff 1.1.0",
  "mdm-engine",
  "mdm-labserver",
  "reqwest 0.13.5",
@@ -4842,7 +4830,7 @@ dependencies = [
 name = "mdm-nmhost"
 version = "0.6.0-beta.2"
 dependencies = [
- "chrono",
+ "jiff 1.1.0",
  "mdm-ipc",
  "serde",
  "serde_json",
@@ -10423,3 +10411,65 @@ dependencies = [
  "syn 3.0.9",
  "winnow",
 ]
+
+[[patch.unused]]
+name = "librqbit-bencode"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-buffers"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-clone-to-owned"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-core"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-dht"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-lsd"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-peer-protocol"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-sha1-wrapper"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-tracker-comms"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit-upnp"
+version = "9.1.0"
+source = "git+https://github.com/anefzaoui/rqbit.git?rev=fab046042915709ab160626ebc59cce08de4d779#fab046042915709ab160626ebc59cce08de4d779"
+
+[[patch.unused]]
+name = "librqbit"
+version = "9.1.0"
+
+[[patch.unused]]
+name = "librqbit-upnp-serve"
+version = "9.1.0"
+
+[[patch.unused]]
+name = "rqbit"
+version = "9.1.0"

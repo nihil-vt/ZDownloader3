@@ -21,12 +21,12 @@
 
 use std::sync::mpsc::{Receiver, Sender};
 
-use chrono::{DateTime, Datelike, Duration, Local, NaiveDateTime, TimeZone, Utc};
+use jiff::{Timestamp, civil};
 
 use crate::queue::{Queue, Schedule};
 
 /// The computer is woken this long before the start, so the network is back by then.
-pub const LEAD: Duration = Duration::seconds(60);
+pub const LEAD: jiff::SignedDuration = jiff::SignedDuration::from_secs(60);
 
 /// Whether this computer can be woken by MDM, and if not, why.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,21 +59,26 @@ impl Support {
 
 /// When `s` next starts after `now` (local time): its "Once at" date at the start time, or
 /// the next ticked weekday's. None without a start time, or when it can never come.
-pub fn next_start(s: &Schedule, now: NaiveDateTime) -> Option<NaiveDateTime> {
+pub fn next_start(s: &Schedule, now: civil::DateTime) -> Option<civil::DateTime> {
     let (h, m, sec) = s.start_at?;
-    let time = chrono::NaiveTime::from_hms_opt(h.into(), m.into(), sec.into())?;
+    let time = civil::Time::new(i8::try_from(h).ok()?, i8::try_from(m).ok()?, i8::try_from(sec).ok()?, 0).ok()?;
     if let Some((y, mo, d)) = s.once {
-        let at = chrono::NaiveDate::from_ymd_opt(y, mo, d)?.and_time(time);
+        let at = civil::Date::new(i16::try_from(y).ok()?, i8::try_from(mo).ok()?, i8::try_from(d).ok()?)
+            .ok()?
+            .to_datetime(time);
         return (at > now).then_some(at);
     }
     (0..=7)
-        .map(|n| (now.date() + Duration::days(n)).and_time(time))
-        .find(|at| *at > now && s.days[at.weekday().num_days_from_sunday() as usize])
+        .filter_map(|n| {
+            let d = now.date().checked_add(jiff::Span::new().days(n)).ok()?;
+            Some(d.to_datetime(time))
+        })
+        .find(|at| *at > now && s.days[at.weekday().to_sunday_zero_offset() as usize])
 }
 
 /// When to wake for a start at `start`: [`LEAD`] before it, or at the start itself when that
 /// is already past.
-pub fn wake_for(start: NaiveDateTime, now: NaiveDateTime) -> NaiveDateTime {
+pub fn wake_for(start: civil::DateTime, now: civil::DateTime) -> civil::DateTime {
     let early = start - LEAD;
     if early > now { early } else { start }
 }
@@ -81,13 +86,13 @@ pub fn wake_for(start: NaiveDateTime, now: NaiveDateTime) -> NaiveDateTime {
 /// A wake the queues want: when (local time), for which start, of which queue.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Wake {
-    pub at: NaiveDateTime,
-    pub start: NaiveDateTime,
+    pub at: civil::DateTime,
+    pub start: civil::DateTime,
     pub queue: String,
 }
 
 /// The earliest wake the queues want after `now`.
-pub fn next_wake(queues: &[Queue], now: NaiveDateTime) -> Option<Wake> {
+pub fn next_wake(queues: &[Queue], now: civil::DateTime) -> Option<Wake> {
     queues
         .iter()
         .filter(|q| q.schedule.wake)
@@ -105,16 +110,12 @@ pub fn next_wake(queues: &[Queue], now: NaiveDateTime) -> Option<Wake> {
 /// A local time as UTC (asks the system: the clock's thread uses it, `crate::clock::exact_utc`
 /// for the window). A time the clocks skip (summer time) is taken an hour later, as the
 /// clock reads then; a time they pass twice, the first time.
-pub fn to_utc(local: NaiveDateTime) -> Option<DateTime<Utc>> {
-    Local
-        .from_local_datetime(&local)
-        .earliest()
-        .or_else(|| {
-            Local
-                .from_local_datetime(&(local + Duration::hours(1)))
-                .earliest()
-        })
-        .map(|t| t.with_timezone(&Utc))
+pub fn to_utc(local: civil::DateTime) -> Option<Timestamp> {
+    jiff::tz::TimeZone::system()
+        .to_ambiguous_zoned_datetime(local)
+        .compatible()
+        .ok()
+        .map(|z| z.timestamp())
 }
 
 /// Whether this computer can be woken now, asked of the system at most every 2 s.
@@ -212,7 +213,7 @@ pub fn why_awake(queues: &[Queue], downloading: bool) -> Option<Awake<'_>> {
 #[derive(Default)]
 pub struct Waker {
     /// The wake last asked for: (UTC, the queue, the start it is for).
-    wanted: Option<(DateTime<Utc>, String, NaiveDateTime)>,
+    wanted: Option<(Timestamp, String, civil::DateTime)>,
     /// Whether the system has a wake of ours now.
     armed: bool,
     /// Why the last attempt failed (shown in the Scheduler), if it did.
@@ -239,7 +240,7 @@ impl Waker {
         let Some(now) = crate::clock::now_known() else {
             return;
         };
-        let mut want = match next_wake(queues, now.naive_local()) {
+        let mut want = match next_wake(queues, now.datetime()) {
             None => None,
             Some(w) => match crate::clock::exact_utc(w.at) {
                 None => return,
@@ -257,7 +258,7 @@ impl Waker {
             .checked
             .is_none_or(|t| t.elapsed() > std::time::Duration::from_secs(60));
         // Once its time has come, a wake isn't set again (a Linux alarm in the past is refused).
-        let passed = want.as_ref().is_some_and(|w| w.0 <= Utc::now());
+        let passed = want.as_ref().is_some_and(|w| w.0 <= Timestamp::now());
         if want == self.wanted && (!stale || passed) {
             return;
         }
@@ -282,7 +283,7 @@ impl Waker {
                     match &want {
                         Some((at, q, _)) => tracing::info!(
                             "wake: the computer wakes at {} UTC for the queue {q:?}",
-                            at.format("%Y-%m-%d %H:%M:%S")
+                            at.strftime("%Y-%m-%d %H:%M:%S")
                         ),
                         None => tracing::info!("wake: no wake set"),
                     }
@@ -529,14 +530,14 @@ impl Holder {
 }
 
 /// Set the system's wake for `at` (UTC), or cancel it (None).
-fn arm(at: Option<(DateTime<Utc>, &str)>) -> Result<(), String> {
+fn arm(at: Option<(Timestamp, &str)>) -> Result<(), String> {
     #[cfg(windows)]
     {
-        crate::win32::wake_at(at.map(|(t, q)| (t.timestamp(), q)))
+        crate::win32::wake_at(at.map(|(t, q)| (t.as_second(), q)))
     }
     #[cfg(unix)]
     {
-        crate::unix::wake_at(at.map(|(t, _)| t.timestamp()))
+        crate::unix::wake_at(at.map(|(t, _)| t.as_second()))
     }
 }
 
@@ -555,10 +556,10 @@ fn hold_awake(reason: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
+    use jiff::civil::Date;
 
-    fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(y, mo, d)
+    fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> civil::DateTime {
+        civil::Date::new(y, i8::try_from(mo).ok()?, i8::try_from(d).ok()?).ok()
             .unwrap()
             .and_hms_opt(h, mi, s)
             .unwrap()
@@ -918,6 +919,9 @@ mod tests {
     fn a_local_time_has_a_utc_time() {
         let local = at(2026, 11, 6, 23, 0, 0);
         let utc = to_utc(local).unwrap();
-        assert_eq!(utc.with_timezone(&Local).naive_local(), local);
+        assert_eq!(
+            utc.to_zoned_datetime(jiff::tz::TimeZone::system()).datetime(),
+            local
+        );
     }
 }

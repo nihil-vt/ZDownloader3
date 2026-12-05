@@ -1,8 +1,7 @@
 //! Local time for the window thread (#536).
 //!
-//! On Windows, chrono asks the system for the time zone's rules at every local time it works
-//! out (`GetTimeZoneInformationForYear`, with no cache), and the system once took more than 8 s
-//! to answer: a frozen window. Here the offset is asked on a thread of its own and kept: the
+//! On Windows, asking the system for the time zone's rules at every local time lookup
+//! could stall the window. Here the offset is asked on a thread of its own and kept: the
 //! window reads it without ever waiting, and the thread asks again at each new minute (and when
 //! a reader finds it a minute old, after the computer slept), so a change of summer time or of
 //! the time zone shows within a minute.
@@ -19,21 +18,22 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::Duration;
 
-use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone, Utc};
+use jiff::tz::{Offset, TimeZone};
+use jiff::{Timestamp, ZonedDateTime, civil};
 
 /// No answer yet (the minute of the last answer otherwise).
 const NONE: i64 = i64::MIN;
 /// The exact conversions kept at most (a few queues' next starts).
 const KEPT: usize = 256;
 
-type OffsetAt = Box<dyn Fn(DateTime<Utc>) -> FixedOffset + Send>;
-type ToUtc = Box<dyn Fn(NaiveDateTime) -> Option<DateTime<Utc>> + Send>;
+type OffsetAt = Box<dyn Fn(Timestamp) -> Offset + Send>;
+type ToUtc = Box<dyn Fn(civil::DateTime) -> Option<Timestamp> + Send>;
 
 enum Ask {
     /// The offset is a minute old.
     Offset,
     /// A local time as UTC.
-    Exact(NaiveDateTime),
+    Exact(civil::DateTime),
 }
 
 #[derive(Default)]
@@ -45,7 +45,7 @@ struct Kept {
     /// A new offset has been asked and not answered yet.
     asking: AtomicBool,
     /// Local times as UTC; `None` while being worked out.
-    exact: Mutex<HashMap<NaiveDateTime, Option<Option<DateTime<Utc>>>>>,
+    exact: Mutex<HashMap<civil::DateTime, Option<Option<Timestamp>>>>,
 }
 
 pub struct Clock {
@@ -78,28 +78,27 @@ impl Clock {
     }
 
     /// The offset kept, asked again when it is a minute old. Never waits.
-    pub fn offset(&self) -> FixedOffset {
-        let minute = minute_of(Utc::now());
+    pub fn offset(&self) -> Offset {
+        let minute = minute_of(Timestamp::now());
         if self.kept.minute.load(Ordering::Acquire) < minute
             && !self.kept.asking.swap(true, Ordering::AcqRel)
         {
             let _ = self.ask.send(Ask::Offset);
         }
-        FixedOffset::east_opt(self.kept.offset.load(Ordering::Acquire))
-            .unwrap_or_else(|| FixedOffset::east_opt(0).expect("UTC"))
+        Offset::from_seconds(self.kept.offset.load(Ordering::Acquire)).unwrap_or(Offset::UTC)
     }
 
-    pub fn now(&self) -> DateTime<FixedOffset> {
-        self.local(Utc::now())
+    pub fn now(&self) -> ZonedDateTime {
+        self.local(Timestamp::now())
     }
 
-    pub fn local(&self, utc: DateTime<Utc>) -> DateTime<FixedOffset> {
-        utc.with_timezone(&self.offset())
+    pub fn local(&self, utc: Timestamp) -> ZonedDateTime {
+        utc.to_zoned_datetime(TimeZone::fixed(self.offset()))
     }
 
     /// `local` as UTC by the zone's rules for its date; `None` while the clock's thread works it
     /// out (asked here), `Some(None)` for a time that can't be had.
-    pub fn exact_utc(&self, local: NaiveDateTime) -> Option<Option<DateTime<Utc>>> {
+    pub fn exact_utc(&self, local: civil::DateTime) -> Option<Option<Timestamp>> {
         let mut exact = self.kept.exact.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(known) = exact.get(&local) {
             return *known;
@@ -113,14 +112,14 @@ impl Clock {
     }
 }
 
-fn minute_of(t: DateTime<Utc>) -> i64 {
-    t.timestamp().div_euclid(60)
+fn minute_of(t: Timestamp) -> i64 {
+    t.as_second().div_euclid(60)
 }
 
 /// How long the clock's thread waits before asking again: until just after the next minute.
-fn wait_from(now: DateTime<Utc>) -> Duration {
-    let into =
-        now.timestamp().rem_euclid(60) as u64 * 1000 + u64::from(now.timestamp_subsec_millis());
+fn wait_from(now: Timestamp) -> Duration {
+    let into = now.as_second().rem_euclid(60) as u64 * 1000
+        + u64::from(now.subsec_millisecond().unsigned_abs());
     Duration::from_millis(60_000 - into.min(60_000) + 20)
 }
 
@@ -128,9 +127,9 @@ fn wait_from(now: DateTime<Utc>) -> Duration {
 fn run(kept: &Kept, asked: &mpsc::Receiver<Ask>, offset_at: &OffsetAt, to_utc: &ToUtc) {
     let mut minute = NONE;
     loop {
-        let now = Utc::now();
+        let now = Timestamp::now();
         if minute_of(now) != minute {
-            let offset = offset_at(now).local_minus_utc();
+            let offset = offset_at(now).seconds();
             let before = kept.offset.swap(offset, Ordering::AcqRel);
             minute = minute_of(now);
             // Another offset: the zone's rules may be others too (the time zone changed).
@@ -140,7 +139,7 @@ fn run(kept: &Kept, asked: &mpsc::Receiver<Ask>, offset_at: &OffsetAt, to_utc: &
             kept.minute.store(minute, Ordering::Release);
             kept.asking.store(false, Ordering::Release);
         }
-        match asked.recv_timeout(wait_from(Utc::now())) {
+        match asked.recv_timeout(wait_from(Timestamp::now())) {
             Ok(Ask::Exact(local)) => {
                 let utc = to_utc(local);
                 kept.exact
@@ -155,8 +154,8 @@ fn run(kept: &Kept, asked: &mpsc::Receiver<Ask>, offset_at: &OffsetAt, to_utc: &
 }
 
 /// The system's offset at `utc` (asks the system: the clock's thread only).
-fn system_offset(utc: DateTime<Utc>) -> FixedOffset {
-    chrono::Local.offset_from_utc_datetime(&utc.naive_utc())
+fn system_offset(utc: Timestamp) -> Offset {
+    TimeZone::system().to_offset(utc)
 }
 
 fn clock() -> &'static Clock {
@@ -170,29 +169,29 @@ pub fn start() {
 }
 
 /// The local time now (UTC until the clock's first answer, a moment after the start).
-pub fn now() -> DateTime<FixedOffset> {
+pub fn now() -> ZonedDateTime {
     clock().now()
 }
 
 /// The local time now, once the clock has answered (what the Scheduler's starts go by).
-pub fn now_known() -> Option<DateTime<FixedOffset>> {
+pub fn now_known() -> Option<ZonedDateTime> {
     let c = clock();
     let now = c.now();
     c.known().then_some(now)
 }
 
 /// A UTC time with the offset of now (for display; see the module's notes).
-pub fn local(utc: DateTime<Utc>) -> DateTime<FixedOffset> {
+pub fn local(utc: Timestamp) -> ZonedDateTime {
     clock().local(utc)
 }
 
 /// Seconds since 1970 as a local time with the offset of now (for display).
-pub fn local_at(secs: i64) -> Option<DateTime<FixedOffset>> {
-    DateTime::from_timestamp(secs, 0).map(local)
+pub fn local_at(secs: i64) -> Option<ZonedDateTime> {
+    Timestamp::from_second(secs).ok().map(local)
 }
 
 /// A local time as UTC by the zone's rules for its date (see [`Clock::exact_utc`]).
-pub fn exact_utc(local: NaiveDateTime) -> Option<Option<DateTime<Utc>>> {
+pub fn exact_utc(local: civil::DateTime) -> Option<Option<Timestamp>> {
     clock().exact_utc(local)
 }
 
@@ -214,11 +213,10 @@ mod tests {
 
     #[test]
     fn a_held_lookup_never_holds_the_caller() {
-        // The system holds the answer until the test lets it go.
         let hold = Arc::new(Mutex::new(()));
         let held = hold.lock().unwrap();
         let (h1, h2) = (hold.clone(), hold.clone());
-        let two_hours = FixedOffset::east_opt(7200).unwrap();
+        let two_hours = Offset::from_seconds(7200).unwrap();
         let c = Clock::spawn(
             Box::new(move |_| {
                 let _wait = h1.lock().unwrap();
@@ -226,12 +224,13 @@ mod tests {
             }),
             Box::new(move |l| {
                 let _wait = h2.lock().unwrap();
-                Some(DateTime::from_naive_utc_and_offset(l, Utc))
+                Some(l.to_zoned_datetime(TimeZone::UTC).unwrap().as_second())
             }),
         );
-        let local = DateTime::from_timestamp(1_800_000_000, 0)
+        let local = Timestamp::from_second(1_800_000_000)
             .unwrap()
-            .naive_utc();
+            .to_zoned_datetime(TimeZone::UTC)
+            .datetime();
         let t = Instant::now();
         for _ in 0..100 {
             let _ = c.now();
@@ -240,15 +239,14 @@ mod tests {
         let took = t.elapsed();
         assert!(took < Duration::from_millis(500), "{took:?}");
         assert!(!c.known());
-        assert_eq!(c.now().offset().local_minus_utc(), 0);
-        // Let go: the answers come.
+        assert_eq!(c.now().offset().seconds(), 0);
         drop(held);
         assert!(until(Duration::from_secs(5), || c.known().then_some(())).is_some());
-        assert_eq!(c.now().offset(), &two_hours);
+        assert_eq!(c.now().offset(), two_hours);
         let utc = until(Duration::from_secs(5), || c.exact_utc(local));
         assert_eq!(
             utc,
-            Some(Some(DateTime::from_naive_utc_and_offset(local, Utc)))
+            Some(Some(local.to_zoned_datetime(TimeZone::UTC).unwrap().as_second()))
         );
     }
 
@@ -256,20 +254,13 @@ mod tests {
     fn its_time_is_chronos() {
         let c = Clock::spawn(Box::new(system_offset), Box::new(crate::wake::to_utc));
         assert!(until(Duration::from_secs(10), || c.known().then_some(())).is_some());
-        let (ours, theirs) = (c.now(), chrono::Local::now());
+        let (ours, theirs) = (c.now(), jiff::ZonedDateTime::now());
         assert_eq!(ours.offset(), theirs.offset());
-        let apart = (ours.naive_local() - theirs.naive_local())
-            .num_milliseconds()
-            .abs();
+        let apart = (ours.as_second().as_millisecond() - theirs.as_second().as_millisecond()).abs();
         assert!(apart < 2000, "{apart} ms apart");
-        // Exact conversions, in winter and in summer (the rules for that date, not now's).
-        let year = theirs.naive_local().date().format("%Y").to_string();
-        let year: i32 = year.parse().unwrap();
+        let year = theirs.year();
         for month in [1, 7] {
-            let local = chrono::NaiveDate::from_ymd_opt(year + 1, month, 15)
-                .unwrap()
-                .and_hms_opt(23, 0, 0)
-                .unwrap();
+            let local = civil::date(year + 1, month, 15).at(23, 0, 0, 0);
             let utc = until(Duration::from_secs(10), || c.exact_utc(local));
             assert_eq!(utc, Some(crate::wake::to_utc(local)), "{local}");
         }
@@ -278,8 +269,8 @@ mod tests {
     #[test]
     fn it_asks_again_at_the_next_minute() {
         // 1_800_000_000 is a whole minute (30_000_000 × 60).
-        for (secs, millis, want) in [(0, 0, 60_020), (59, 990, 30), (30, 500, 29_520)] {
-            let t = DateTime::from_timestamp(1_800_000_000 + secs, millis * 1_000_000).unwrap();
+        for (secs, millis, want) in [(0, 0, 60_020u64), (59, 990, 30), (30, 500, 29_520)] {
+            let t = Timestamp::from_millisecond(1_800_000_000_000 + secs * 1000 + millis).unwrap();
             assert_eq!(wait_from(t), Duration::from_millis(want), "{t}");
         }
     }

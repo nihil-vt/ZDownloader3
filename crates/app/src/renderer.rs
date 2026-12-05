@@ -1011,8 +1011,9 @@ impl Failure {
 
 /// A date for the log and the crash reports (UTC): `2026-11-13`.
 fn day(secs: u64) -> String {
-    chrono::DateTime::from_timestamp(secs.min(i64::MAX as u64) as i64, 0)
-        .map_or_else(|| secs.to_string(), |d| d.format("%Y-%m-%d").to_string())
+    jiff::Timestamp::from_second(secs.min(i64::MAX as u64) as i64)
+        .ok()
+        .map_or_else(|| secs.to_string(), |d| d.strftime("%Y-%m-%d").to_string())
 }
 
 /// How long a way that failed for this reason is passed over, at its `tries`th failure in a row:

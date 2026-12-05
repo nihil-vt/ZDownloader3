@@ -2,7 +2,7 @@
 # Revisit when upstream deps release compatible versions.
 [advisories]
 ignore = [
-  # chrono unmaintained; pulled by our crates and librqbit-dht fork.
+  # chrono unmaintained; transitive via serde_with (no direct use in our crates).
   "RUSTSEC-2026-0543",
   # zbus_names/zvariant/zvariant_derive unmaintained; merged into zbus 6.x, tied to accesskit/egui zbus 5.
   "RUSTSEC-2026-0371",

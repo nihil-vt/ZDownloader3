@@ -2653,7 +2653,7 @@ impl OptionsDialog {
             reg.week_start = [0, 1, 6][i];
         }
         // What it looks like, now.
-        let now = crate::clock::now().naive_local();
+        let now = crate::clock::now().datetime();
         let sample = crate::regional::format_with(crate::regional::effective(reg), now);
         // i18n: label before an example date and time written the chosen way
         let label = crate::i18n::t("Example:");
@@ -3077,7 +3077,7 @@ impl OptionsDialog {
             .unwrap_or_default();
         let when = |secs: i64| {
             crate::clock::local_at(secs)
-                .map(|t| crate::regional::short_date_time(t.naive_local()))
+                .map(|t| crate::regional::short_date_time(t.datetime()))
                 .unwrap_or_default()
         };
         let rows: Vec<Vec<String>> = devices
@@ -5103,9 +5103,8 @@ fn kept_text(kept: crate::secrets::Kept) -> Option<&'static str> {
 fn snooze_line(ui: &mut Ui, p: &egui::Painter, o: Pos2, until: crate::finish::Until) -> bool {
     let line = match until {
         crate::finish::Until::At(t) => {
-            use chrono::Timelike;
             let at = crate::clock::local_at(t)
-                .map(|t| crate::regional::clock_time(t.hour(), t.minute()))
+                .map(|t| crate::regional::clock_time(t.hour() as u32, t.minute() as u32))
                 .unwrap_or_default();
             crate::i18n::fmt(
                 // i18n: Options, Downloads, under "Show download complete dialog": {time} when the snooze ends, like "14:30"

@@ -66,8 +66,7 @@ async fn the_computer_is_woken_for_the_queue_and_kept_awake_while_it_runs() {
         "description": "", "resumable": false, "added": "Nov 06 10:00:00 2026",
         "log": [],
     });
-    let start = chrono::Local::now() + chrono::Duration::seconds(75);
-    use chrono::{Datelike, Timelike};
+    let start = jiff::ZonedDateTime::now() + jiff::SignedDuration::from_secs(75);
     let schedule = serde_json::json!({
         "start_at": [start.hour(), start.minute(), start.second()],
         "once": [start.year(), start.month(), start.day()],
@@ -103,9 +102,9 @@ async fn the_computer_is_woken_for_the_queue_and_kept_awake_while_it_runs() {
                 "wake: the computer wakes at",
                 Duration::from_secs(30),
             );
-            let wake = (start - chrono::Duration::seconds(60))
-                .with_timezone(&chrono::Utc)
-                .format("%Y-%m-%d %H:%M:%S")
+            let wake = (start - jiff::SignedDuration::from_secs(60))
+                .with_time_zone(jiff::tz::TimeZone::UTC)
+                .strftime("%Y-%m-%d %H:%M:%S")
                 .to_string();
             assert!(set.contains(&wake), "{set:?} is not for {wake} UTC");
             assert!(set.contains("Main download queue"), "{set}");

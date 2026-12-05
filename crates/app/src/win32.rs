@@ -5056,14 +5056,14 @@ pub fn region_formats() -> Option<(crate::regional::DateOrder, bool, u8)> {
 
 /// `t` (local time) as the user's Windows region writes a short date and a time with seconds
 /// (Control Panel → Region): `30/10/2026 00:38:09`, `2026/10/30 0:38:09`… None if Windows can't.
-pub fn local_date_time(t: chrono::NaiveDateTime) -> Option<String> {
+pub fn local_date_time(t: jiff::civil::DateTime) -> Option<String> {
     use chrono::{Datelike, Timelike};
     use windows_sys::Win32::Foundation::SYSTEMTIME;
     use windows_sys::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx, GetTimeFormatEx};
     let st = SYSTEMTIME {
         wYear: t.year() as u16,
         wMonth: t.month() as u16,
-        wDayOfWeek: t.weekday().num_days_from_sunday() as u16,
+        wDayOfWeek: t.weekday().to_sunday_zero_offset() as u16,
         wDay: t.day() as u16,
         wHour: t.hour() as u16,
         wMinute: t.minute() as u16,

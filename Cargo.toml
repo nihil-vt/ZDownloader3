@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+exclude = ["tools/patches/rqbit"]
 
 [workspace.package]
 version = "0.6.0-beta.2"
@@ -81,7 +82,6 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 base64 = "0.23.1"
-chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 open = "5.4.5"
 
@@ -275,3 +275,18 @@ object = { path = "tools/patches/object-0.36.7" }
 librqbit-utp = { git = "https://github.com/ikatson/librqbit-utp", rev = "06e1c53c8df6edb2830d6aab64a6d4bed8479908" }
 # Patched: suppaftp 13 removed `deprecated` feature declaration but still gates implicit FTPS; restore it.
 suppaftp = { path = "tools/patches/suppaftp-13.1.0" }
+
+[patch."https://github.com/anefzaoui/rqbit.git"]
+rqbit = { path = "tools/patches/rqbit/crates/rqbit" }
+librqbit = { path = "tools/patches/rqbit/crates/librqbit" }
+librqbit-buffers = { path = "tools/patches/rqbit/crates/buffers" }
+librqbit-clone-to-owned = { path = "tools/patches/rqbit/crates/clone_to_owned" }
+librqbit-bencode = { path = "tools/patches/rqbit/crates/bencode" }
+librqbit-sha1-wrapper = { path = "tools/patches/rqbit/crates/sha1w" }
+librqbit-core = { path = "tools/patches/rqbit/crates/librqbit_core" }
+librqbit-lsd = { path = "tools/patches/rqbit/crates/librqbit_lsd" }
+librqbit-peer-protocol = { path = "tools/patches/rqbit/crates/peer_binary_protocol" }
+librqbit-dht = { path = "tools/patches/rqbit/crates/dht" }
+librqbit-upnp = { path = "tools/patches/rqbit/crates/upnp" }
+librqbit-tracker-comms = { path = "tools/patches/rqbit/crates/tracker_comms" }
+librqbit-upnp-serve = { path = "tools/patches/rqbit/crates/upnp-serve" }

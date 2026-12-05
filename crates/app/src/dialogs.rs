@@ -2719,7 +2719,7 @@ pub struct LimitNotice {
 impl LimitNotice {
     pub fn new(mb: u32, hours: u32, wait: std::time::Duration) -> Self {
         let at = crate::clock::now()
-            + chrono::Duration::from_std(wait).unwrap_or_else(|_| chrono::Duration::zero());
+            + jiff::SignedDuration::try_from(wait).unwrap_or(jiff::SignedDuration::ZERO);
         LimitNotice {
             lines: [
                 crate::i18n::fmt(
@@ -2735,7 +2735,7 @@ impl LimitNotice {
                     crate::i18n::t("Downloads stopped and will resume automatically at {time}."),
                     &[(
                         "time",
-                        &at.format(if crate::i18n::code() == "en" {
+                        &at.strftime(if crate::i18n::code() == "en" {
                             "%-I:%M %p"
                         } else {
                             "%H:%M"

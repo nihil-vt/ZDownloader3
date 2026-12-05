@@ -118,27 +118,25 @@ pub fn system() -> Regional {
 
 /// `t` as a short date and time, in the formats in use: `30/10/2026 21:41:00`,
 /// `10/30/2026 9:41:00 PM`, `2026-10-30 21:41:00`.
-pub fn short_date_time(t: chrono::NaiveDateTime) -> String {
+pub fn short_date_time(t: jiff::civil::DateTime) -> String {
     format_with(current(), t)
 }
 
 /// [`short_date_time`] in the formats `f`.
-pub fn format_with(f: Formats, t: chrono::NaiveDateTime) -> String {
-    use chrono::Timelike;
+pub fn format_with(f: Formats, t: jiff::civil::DateTime) -> String {
     format!(
         "{} {}",
         date_with(f, t.date()),
-        time_text(t.hour(), t.minute(), t.second(), f.clock24)
+        time_text(t.hour() as u32, t.minute() as u32, t.second() as u32, f.clock24)
     )
 }
 
 /// A date alone, in the current formats: `31/10/2026`.
-pub fn short_date(d: chrono::NaiveDate) -> String {
+pub fn short_date(d: jiff::civil::Date) -> String {
     date_with(current(), d)
 }
 
-fn date_with(f: Formats, t: chrono::NaiveDate) -> String {
-    use chrono::Datelike;
+fn date_with(f: Formats, t: jiff::civil::Date) -> String {
     let (y, m, d) = (t.year(), t.month(), t.day());
     match f.order {
         DateOrder::Dmy => format!("{d:02}/{m:02}/{y}"),
@@ -213,7 +211,7 @@ mod tests {
 
     #[test]
     fn dates_and_times_are_written_in_each_order() {
-        let t = chrono::NaiveDate::from_ymd_opt(2026, 10, 30)
+        let t = jiff::civil::Date::new(2026, i8::try_from(10).ok()?, i8::try_from(30).ok()?).ok()
             .unwrap()
             .and_hms_opt(21, 41, 5)
             .unwrap();

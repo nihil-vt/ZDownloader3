@@ -1093,7 +1093,7 @@ impl Item {
                 // In the interface's way (English month names in every language before).
                 // With the offset of now (crate::clock, #536).
                 let t = crate::clock::local_at(*at)
-                    .map(|t| when_text(t.naive_local()))
+                    .map(|t| when_text(t.datetime()))
                     .unwrap_or_default();
                 format!("{t}  {text}")
             })
@@ -1635,14 +1635,14 @@ pub fn merging(percent: &str) -> String {
 /// The "Last Try Date" and "Added" columns as stored, e.g. `Oct 28 21:44:12 2026` (the list's
 /// format; read back by `stamp_time`).
 pub fn now_stamp() -> String {
-    crate::clock::now().format(STAMP).to_string()
+    crate::clock::now().strftime(STAMP).to_string()
 }
 
 const STAMP: &str = "%b %d %H:%M:%S %Y";
 
 /// A stored stamp as a time (local), for sorting and for `date_text`.
-pub fn stamp_time(stored: &str) -> Option<chrono::NaiveDateTime> {
-    chrono::NaiveDateTime::parse_from_str(stored.trim(), STAMP).ok()
+pub fn stamp_time(stored: &str) -> Option<jiff::civil::DateTime> {
+    jiff::civil::DateTime::strptime(STAMP, stored.trim()).ok()
 }
 
 /// A stored stamp as the list shows it: in the formats chosen in Options → Regional; else IDM's
@@ -1658,7 +1658,7 @@ pub fn date_text(stored: &str) -> String {
 
 /// A local time as the interface writes dates and times (Options → Regional; IDM's text in
 /// English, on the system's clock; the Windows region's elsewhere).
-pub fn when_text(t: chrono::NaiveDateTime) -> String {
+pub fn when_text(t: jiff::civil::DateTime) -> String {
     let formats = crate::regional::current();
     if formats.custom {
         return crate::i18n::ltr(&crate::regional::short_date_time(t));
@@ -1675,13 +1675,12 @@ pub fn when_text(t: chrono::NaiveDateTime) -> String {
 
 /// IDM's text for a time, as stored (`Oct 28 21:44:12 2026`) on a 24-hour clock, and with the
 /// system's 12-hour clock (#392) `Oct 28 9:44:12 PM 2026`.
-fn stamp_text(t: chrono::NaiveDateTime, clock24: bool) -> String {
-    use chrono::Timelike;
+fn stamp_text(t: jiff::civil::DateTime, clock24: bool) -> String {
     format!(
         "{} {} {}",
-        t.format("%b %d"),
-        crate::regional::time_text(t.hour(), t.minute(), t.second(), clock24),
-        t.format("%Y")
+        t.strftime("%b %d"),
+        crate::regional::time_text(t.hour() as u32, t.minute() as u32, t.second() as u32, clock24),
+        t.strftime("%Y")
     )
 }
 

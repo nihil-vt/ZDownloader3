@@ -1680,7 +1680,7 @@ fn sort_key(it: &Item, col: usize, queued: bool) -> (f64, String) {
             it.last_try
                 .as_deref()
                 .and_then(model::stamp_time)
-                .map_or(0.0, |t| t.and_utc().timestamp() as f64),
+                .map_or(0.0, |t| t.to_zoned_datetime(jiff::tz::TimeZone::UTC).unwrap().timestamp().as_second() as f64),
             String::new(),
         ),
         // Added: the order of addition itself (ids only grow), exact even without a time.
@@ -7372,20 +7372,19 @@ impl App {
 
     /// Scheduler times, then start what running queues allow (notes/ENGINE.md §5).
     fn tick_queues(&mut self) {
-        use chrono::{Datelike, Timelike};
         // The local time with the offset the clock's thread keeps: asking Windows here held the
         // window for 8 s (#536). Until its first answer, schedules wait.
         let local = crate::clock::now_known();
-        let now_s = local.map(|t| t.num_seconds_from_midnight());
+        let now_s = local.as_ref().map(|t| t.datetime().time().duration_since(jiff::civil::time(0, 0, 0, 0)).as_secs() as u32);
         let prev = std::mem::replace(&mut self.clock, now_s).or(now_s);
         if let (Some(local), Some(now_s), Some(prev)) = (local, now_s, prev) {
-            let today = local.date_naive();
-            let weekday = today.weekday().num_days_from_sunday() as usize;
+            let today = local.date();
+            let weekday = today.weekday().to_sunday_zero_offset() as usize;
             let date = (today.year(), today.month(), today.day());
             for q in 0..self.queues.len() {
                 let sch = self.queues[q].schedule.clone();
                 if let Some(t) = sch.start_at
-                    && sch.starts_on(date, weekday)
+                    && sch.starts_on((date.0 as i32, date.1 as u32, date.2 as u32), weekday)
                     && queue::crossed(t, prev, now_s)
                 {
                     self.queues[q].running = true;
@@ -9143,10 +9142,10 @@ impl App {
     fn again_text(a: crate::renderer::Again) -> String {
         use crate::i18n::{fmt, t};
         let date = |secs: u64| {
-            chrono::DateTime::from_timestamp(secs.min(i64::MAX as u64) as i64, 0)
+            jiff::Timestamp::from_second(secs.min(i64::MAX as u64) as i64)
                 .map(|d| {
                     // The kept offset (clock.rs, #536): chrono's own asks the system each time.
-                    let local = crate::clock::local(d).date_naive();
+                    let local = crate::clock::local(d).date();
                     crate::i18n::ltr(&crate::regional::short_date(local))
                 })
                 .unwrap_or_default()
@@ -12615,7 +12614,7 @@ impl App {
     /// runs (it was at most once a week). A new version's window comes to the front, as apps
     /// announce theirs. Not in off-screen test runs (their windows stay as asked).
     fn auto_update_check(&mut self, ctx: &egui::Context) {
-        let now = chrono::Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         let first = self.update_checked_this_run.is_none()
             && self.started.elapsed() >= crate::help::CHECK_AFTER_START;
         let again = self
@@ -13697,7 +13696,7 @@ impl App {
 
 /// The wall clock, in unix seconds (a snooze's end, #741).
 fn unix_now() -> i64 {
-    chrono::Utc::now().timestamp()
+    jiff::Timestamp::now().as_second()
 }
 
 /// The finished downloads whose progress windows close at `now` (then Download complete opens):

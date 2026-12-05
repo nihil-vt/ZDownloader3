@@ -1,0 +1,36 @@
+[package]
+name = "librqbit-dht"
+version = "9.1.0"
+edition = "2024"
+description = "DHT implementation, used in rqbit torrent client."
+license = "Apache-2.0"
+documentation = "https://docs.rs/librqbit-dht"
+repository = "https://github.com/ikatson/rqbit"
+readme = "README.md"
+
+[dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+serde = "1"
+serde_derive = "1"
+leaky-bucket = "1.1"
+serde_json = "1"
+buffers = { path = "../../crates/buffers", package = "librqbit-buffers", version = "9.1.0" }
+bencode = { path = "../../crates/bencode", package = "librqbit-bencode", version = "9.1.0", default-features = false }
+anyhow = "1"
+parking_lot = "0.12"
+tracing = "0.1"
+backon = { version = "1.5", features = ["tokio-sleep"] }
+futures = "0.3"
+rand = "0.10"
+indexmap = "2"
+dashmap = { version = "6", features = ["serde"] }
+clone_to_owned = { path = "../../crates/clone_to_owned", package = "librqbit-clone-to-owned", version = "9.1.0" }
+librqbit-core = { path = "../../crates/librqbit_core", version = "9.1.0", default-features = false }
+jiff = { version = "1", default-features = false, features = ["serde", "std"] }
+tokio-util = "0.7"
+bytes = "1"
+librqbit-dualstack-sockets = "0.7"
+thiserror = "2"
+[dev-dependencies]
+tracing-subscriber = { version = "0.3", default-features = false }
