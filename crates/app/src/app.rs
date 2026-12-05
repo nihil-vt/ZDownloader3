@@ -9973,7 +9973,7 @@ impl App {
             egui::Rect::from_min_size(full.min, egui::vec2(full.width(), crate::chrome::TOP_H));
         self.top_bar_paint(ui, search_top.min, full.width());
         let o = egui::pos2(search_top.min.x, search_top.min.y + crate::chrome::TOP_H);
-        let (w, h) = (full.width(), full.height());
+        let (w, h) = (full.width(), (full.height() - crate::chrome::TOP_H).max(0.0));
         let mut chosen: Option<(Cmd, Option<u64>)> = None;
 
         // The keys go round the toolbar, the Categories tree and the download list with Tab and

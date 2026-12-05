@@ -558,11 +558,8 @@ mod tests {
     use super::*;
     use jiff::civil::Date;
 
-    fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> civil::DateTime {
-        civil::Date::new(y, i8::try_from(mo).ok()?, i8::try_from(d).ok()?).ok()
-            .unwrap()
-            .and_hms_opt(h, mi, s)
-            .unwrap()
+    fn at(y: i16, mo: i8, d: i8, h: i8, mi: i8, s: i8) -> civil::DateTime {
+        civil::date(y, mo, d).at(h, mi, s, 0)
     }
 
     fn daily(t: (u8, u8, u8)) -> Schedule {

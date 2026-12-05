@@ -224,7 +224,7 @@ mod tests {
             }),
             Box::new(move |l| {
                 let _wait = h2.lock().unwrap();
-                Some(l.to_zoned_datetime(TimeZone::UTC).unwrap().as_second())
+                Some(l.to_zoned_datetime(TimeZone::UTC).unwrap().timestamp())
             }),
         );
         let local = Timestamp::from_second(1_800_000_000)
@@ -246,7 +246,7 @@ mod tests {
         let utc = until(Duration::from_secs(5), || c.exact_utc(local));
         assert_eq!(
             utc,
-            Some(Some(local.to_zoned_datetime(TimeZone::UTC).unwrap().as_second()))
+            Some(Some(local.to_zoned_datetime(TimeZone::UTC).unwrap().timestamp()))
         );
     }
 
@@ -256,7 +256,7 @@ mod tests {
         assert!(until(Duration::from_secs(10), || c.known().then_some(())).is_some());
         let (ours, theirs) = (c.now(), jiff::ZonedDateTime::now());
         assert_eq!(ours.offset(), theirs.offset());
-        let apart = (ours.as_second().as_millisecond() - theirs.as_second().as_millisecond()).abs();
+        let apart = (ours.timestamp().as_millisecond() - theirs.timestamp().as_millisecond()).abs();
         assert!(apart < 2000, "{apart} ms apart");
         let year = theirs.year();
         for month in [1, 7] {

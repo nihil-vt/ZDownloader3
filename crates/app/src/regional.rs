@@ -211,10 +211,7 @@ mod tests {
 
     #[test]
     fn dates_and_times_are_written_in_each_order() {
-        let t = jiff::civil::Date::new(2026, i8::try_from(10).ok()?, i8::try_from(30).ok()?).ok()
-            .unwrap()
-            .and_hms_opt(21, 41, 5)
-            .unwrap();
+        let t = jiff::civil::date(2026, 10, 30).at(21, 41, 5, 0);
         let cases = [
             (DateOrder::Dmy, true, "30/10/2026 21:41:05"),
             (DateOrder::Ymd, true, "2026-10-30 21:41:05"),

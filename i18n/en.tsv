@@ -1102,6 +1102,8 @@
 	Download no more than {mb} MBytes\nevery {hours} hours	Download no more than {mb} MBytes\nevery {hours} hours
 #. button in gallerydlg.rs; button in the Add torrent window; button in the Download video window
 	Download Now	Download Now
+#. text in dock.rs
+	Download Overview	Download Overview
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
 	Download panels	Download panels
@@ -1403,7 +1405,7 @@
 	File name	File name
 #. checkbox in the Find window
 	File name or part of the name	File name or part of the name
-#. window title in a download's Properties window
+#. text in dock.rs; window title in a download's Properties window
 	File Properties	File Properties
 #. text in a download's progress window
 	File size	File size
@@ -1984,6 +1986,8 @@
 #. message or event log entry in the main window; group box title in the Options window
 #. Options → Archives: group box title
 	Link grabber	Link grabber
+#. text in dock.rs
+	Linkgrabber Overview	Linkgrabber Overview
 #. text in the Link grabber window
 #. what a screen reader calls Link grabber's list
 	Links	Links
@@ -2627,6 +2631,8 @@
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 	Package	Package
+#. text in dock.rs
+	Package Properties	Package Properties
 #. text in the Link grabber window
 	packages	packages
 #. window title in packagizer.rs

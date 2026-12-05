@@ -54,10 +54,14 @@ impl SpeedMeter {
     }
 
     /// Paint the history in `rc`, auto-scaled to its peak. A single sample is a flat line; an
-    /// empty meter leaves the grid only.
+    /// empty or all-zero meter draws nothing.
     pub fn paint(&self, p: &egui::Painter, rc: Rect) {
         let rc = winui::rect(rc);
         if rc.width() < 4.0 || rc.height() < 4.0 {
+            return;
+        }
+        let n = self.samples.len();
+        if n == 0 || self.samples.iter().all(|v| *v <= 0.0) {
             return;
         }
         let grid = MUTED().gamma_multiply(0.22);
@@ -72,10 +76,6 @@ impl SpeedMeter {
             [pos2(rc.left(), rc.bottom()), pos2(rc.right(), rc.bottom())],
             Stroke::new(1.0, MUTED().gamma_multiply(0.4)),
         );
-        let n = self.samples.len();
-        if n == 0 {
-            return;
-        }
         let peak = self.samples.iter().copied().fold(0.0, f64::max).max(1.0);
         let y_of = |v: f64| rc.bottom() - 1.0 - (v / peak) as f32 * (rc.height() - 2.0);
         if n == 1 {
@@ -211,7 +211,7 @@ pub fn dock(
         panel(
             &p,
             rc,
-            "Download Overview",
+            crate::i18n::t("Download Overview"),
             Action::HideOverview,
             &mut action,
             ui,
@@ -241,7 +241,7 @@ pub fn dock(
         winui::readable(
             ui,
             winui::rect(Rect::from_min_max(
-                pos2(rc.left() + 6.0, rc.top() + 20.0),
+                pos2(rc.left() + 6.0, rc.top() + 28.0),
                 pos2(rc.right() - 6.0, rc.top() + 116.0),
             )),
             "dock-overview-values",
@@ -252,14 +252,14 @@ pub fn dock(
             let col = i % 2;
             let row = i / 2;
             let x = rc.left() + 10.0 + col as f32 * col_w;
-            let y = rc.top() + 26.0 + row as f32 * 21.0;
+            let y = rc.top() + 34.0 + row as f32 * 21.0;
             winui::text(&p, x, y, label, MUTED());
             let wlabel = winui::text_width(&p, label) + 6.0;
             winui::text(&p, x + wlabel, y, value, LIGHT_TEXT());
         }
         // JD2's speed meter: the last minute of total download speed under the grid.
         let graph = Rect::from_min_max(
-            pos2(rc.left() + 10.0, rc.top() + 122.0),
+            pos2(rc.left() + 10.0, rc.top() + 130.0),
             pos2(rc.right() - 10.0, rc.bottom() - 8.0),
         );
         speed_meter.paint(&p, graph);
@@ -269,7 +269,7 @@ pub fn dock(
         panel(
             &p,
             rc,
-            "File Properties",
+            crate::i18n::t("File Properties"),
             Action::HideProperties,
             &mut action,
             ui,
@@ -293,14 +293,14 @@ pub fn dock(
         winui::readable(
             ui,
             winui::rect(Rect::from_min_max(
-                pos2(rc.left() + 6.0, rc.top() + 20.0),
+                pos2(rc.left() + 6.0, rc.top() + 28.0),
                 pos2(rc.right() - 6.0, rc.bottom() - 6.0),
             )),
             "dock-property-values",
             &summary,
         );
         let x = rc.left() + 10.0;
-        let mut y = rc.top() + 26.0;
+        let mut y = rc.top() + 34.0;
         for (label, value) in rows.into_iter().take(5) {
             winui::text(&p, x, y, &label, MUTED());
             let wlabel = winui::text_width(&p, &label) + 6.0;
@@ -320,7 +320,7 @@ pub fn dock(
     action
 }
 
-/// The panel frame + its caption in the top line + a close button at the right.
+/// The panel frame + its title inside the top line + a close button at the right.
 fn panel(
     p: &egui::Painter,
     rc: Rect,
@@ -329,13 +329,10 @@ fn panel(
     out: &mut Option<Action>,
     ui: &mut Ui,
 ) {
-    let caption_w = winui::text_width(p, caption) + 12.0;
-    winui::group_box(
-        p,
-        winui::rect(rc),
-        Some((rc.left() + 9.0, rc.left() + 9.0 + caption_w)),
-    );
-    winui::text(p, rc.left() + 15.0, rc.top() + 4.0, caption, LIGHT_TEXT());
+    winui::group_box(p, winui::rect(rc), None);
+    let title_right = rc.right() - 28.0;
+    let title = winui::ellipsize(p, &winui::tahoma_bold(), caption, (title_right - rc.left() - 10.0).max(0.0));
+    winui::text_font(p, winui::tahoma_bold(), rc.left() + 10.0, rc.top() + 17.0, &title, LIGHT_TEXT());
     let panel = ui.interact(
         winui::rect(rc),
         egui::Id::unique(("dock-panel", caption)),
@@ -345,7 +342,7 @@ fn panel(
     let panel_ui = ui.new_child(egui::UiBuilder::new().accessibility_parent(panel.id));
     let x = rc.right() - 22.0;
     let close = panel_ui.interact(
-        Rect::from_min_size(pos2(x, rc.top() + 2.0), vec2(18.0, 15.0)),
+        Rect::from_min_size(pos2(x, rc.top() + 6.0), vec2(18.0, 15.0)),
         egui::Id::unique(("dock-close", caption)),
         egui::Sense::click(),
     );
@@ -359,7 +356,7 @@ fn panel(
     } else {
         MUTED()
     };
-    winui::text(p, x + 5.0, rc.top() + 13.0, "×", ink);
+    winui::text(p, x + 5.0, rc.top() + 17.0, "×", ink);
 }
 
 fn properties(item: &Item) -> Vec<(String, String)> {
@@ -438,7 +435,7 @@ pub fn grabber_dock(
         panel(
             &p,
             rc,
-            "Linkgrabber Overview",
+            crate::i18n::t("Linkgrabber Overview"),
             Action::HideOverview,
             &mut action,
             ui,
@@ -468,7 +465,7 @@ pub fn grabber_dock(
             let col = i % 2;
             let row = i / 2;
             let x = rc.left() + 10.0 + col as f32 * col_w;
-            let y = rc.top() + 26.0 + row as f32 * 21.0;
+            let y = rc.top() + 34.0 + row as f32 * 21.0;
             winui::text(&p, x, y, label, MUTED());
             let wlabel = winui::text_width(&p, label) + 6.0;
             winui::fit(
@@ -488,7 +485,7 @@ pub fn grabber_dock(
         panel(
             &p,
             rc,
-            "Package Properties",
+            crate::i18n::t("Package Properties"),
             Action::HideProperties,
             &mut action,
             ui,
@@ -543,14 +540,14 @@ pub fn grabber_dock(
         winui::readable(
             ui,
             winui::rect(Rect::from_min_max(
-                pos2(rc.left() + 6.0, rc.top() + 20.0),
+                pos2(rc.left() + 6.0, rc.top() + 28.0),
                 pos2(rc.right() - 6.0, rc.bottom() - 6.0),
             )),
             "grabberdock-property-values",
             &summary,
         );
         let x = rc.left() + 10.0;
-        let mut y = rc.top() + 26.0;
+        let mut y = rc.top() + 34.0;
         for (label, value) in rows {
             winui::text(&p, x, y, &label, MUTED());
             let wlabel = winui::text_width(&p, &label) + 6.0;
